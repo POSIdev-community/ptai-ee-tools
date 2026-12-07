@@ -31,6 +31,7 @@ public class ScanResultConverterTest extends BaseTest {
     private static final String EN = "/json/aictl/scan-result-report.en.json";
     private static final String RU = "/json/aictl/scan-result-report.ru.json";
     private static final String AIE_640 = "/json/aictl/scan-result-report.6.4.json";
+    private static final String AIE_650 = "/json/aictl/scan-result-report.6.5.json";
 
     @SneakyThrows
     private static byte[] resource(final String name) {
@@ -136,6 +137,18 @@ public class ScanResultConverterTest extends BaseTest {
         assertNotNull(BaseJsonChartDataModel.TYPE_COLORS.get(BaseIssue.Type.RACECONDITION));
         assertEquals("Race condition", I18nHelper.TYPE_MAP.get(BaseIssue.Type.RACECONDITION).toString(java.util.Locale.ENGLISH));
         assertEquals("Гонка данных", I18nHelper.TYPE_MAP.get(BaseIssue.Type.RACECONDITION).toString(new java.util.Locale("ru")));
+    }
+
+    @Test
+    @SneakyThrows
+    @DisplayName("Perl is read from the JSON report and survives saved scan results")
+    public void persistPerl() {
+        ScanResult result = ScanResultConverter.convert(brief(), AieJsonReport.parse(stream(AIE_650)), null);
+        assertEquals(ScanBrief.ScanSettings.Language.PERL, result.getIssues().get(0).getLanguage());
+
+        ScanResult restored = createObjectMapper().readValue(
+                createObjectMapper().writeValueAsBytes(result), ScanResult.class);
+        assertEquals(ScanBrief.ScanSettings.Language.PERL, restored.getIssues().get(0).getLanguage());
     }
 
     @Test

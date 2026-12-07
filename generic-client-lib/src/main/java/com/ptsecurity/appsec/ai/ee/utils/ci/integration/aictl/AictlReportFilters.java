@@ -62,6 +62,7 @@ public class AictlReportFilters {
         LANGUAGES.put(ProgrammingLanguage.RUBY, "Ruby");
         LANGUAGES.put(ProgrammingLanguage.SOLIDITY, "Solidity");
         LANGUAGES.put(ProgrammingLanguage.SCALA, "Scala");
+        LANGUAGES.put(ProgrammingLanguage.PERL, "Perl");
     }
 
     @NonNull
