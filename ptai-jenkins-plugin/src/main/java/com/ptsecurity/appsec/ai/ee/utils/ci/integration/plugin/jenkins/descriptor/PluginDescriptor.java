@@ -37,10 +37,7 @@ import org.kohsuke.stapler.StaplerRequest;
 import javax.annotation.Nonnull;
 import java.io.IOException;
 import java.net.URL;
-import java.util.Enumeration;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.jar.Attributes;
 import java.util.jar.Manifest;
 
@@ -83,9 +80,10 @@ public class PluginDescriptor extends BuildStepDescriptor<Builder> {
 
     @Override
     public boolean configure(StaplerRequest request, JSONObject formData) {
+        List<Config> configs = Collections.emptyList();
+        String newAdvancedSettings = advancedSettings;
         // noinspection ConstantConditions
         do {
-            globalConfigs.clear();
             if (formData.isEmpty()) break;
 
             Object jsonConfigs = formData.get("globalConfigs");
@@ -95,11 +93,13 @@ public class PluginDescriptor extends BuildStepDescriptor<Builder> {
             if ((jsonConfigs instanceof JSONArray) && ((JSONArray) jsonConfigs).isEmpty()) break;
             if ((jsonConfigs instanceof JSONObject) && ((JSONObject) jsonConfigs).isEmpty()) break;
 
-            globalConfigs.replaceBy(request.bindJSONToList(Config.class, jsonConfigs));
+            configs = request.bindJSONToList(Config.class, jsonConfigs);
 
-            advancedSettings = formData.getString("advancedSettings");
+            newAdvancedSettings = formData.getString("advancedSettings");
         } while (false);
 
+        globalConfigs.replaceBy(configs);
+        advancedSettings = newAdvancedSettings;
         save();
         return true;
     }
@@ -110,6 +110,10 @@ public class PluginDescriptor extends BuildStepDescriptor<Builder> {
 
     public FormValidation doCheckSbomPath(@QueryParameter String value) {
         return Validator.doCheckFieldNotEmpty(value, Resources.i18n_ast_settings_sbom_path_message_empty());
+    }
+
+    public FormValidation doCheckSbomJsonPolicy(@QueryParameter String value) {
+        return Validator.doCheckFieldSbomJsonPolicy(value);
     }
 
     @SuppressWarnings("unused")
@@ -128,7 +132,6 @@ public class PluginDescriptor extends BuildStepDescriptor<Builder> {
      * @param scanSettings AST settings mode: UI- or JSON-based
      * @param config Config mode: global- or task-defined
      * @param jsonSettings JSON-defined AST settings
-     * @param jsonPolicy JSON-defined policy
      * @param projectName PT AI project name for UI-defined AST settings mode
      * @param serverUrl PT AI server URL for task-defined private config
      * @param serverCredentialsId PT AI credentials Id for task-defined private config
@@ -139,7 +142,7 @@ public class PluginDescriptor extends BuildStepDescriptor<Builder> {
      */
     public FormValidation doTestProjectFields(
             final ScanSettings scanSettings, final ConfigBase config,
-            final String jsonSettings, final String jsonPolicy,
+            final String jsonSettings,
             final String projectName,
             final String serverUrl, final String serverCredentialsId,
             final String configName,
@@ -156,8 +159,6 @@ public class PluginDescriptor extends BuildStepDescriptor<Builder> {
             } else if (scanSettings instanceof  ScanSettingsManual) {
                 ScanSettingsManual.Descriptor scanSettingsManualDescriptor = Jenkins.get().getDescriptorByType(ScanSettingsManual.Descriptor.class);
                 res = scanSettingsManualDescriptor.doCheckJsonSettings(jsonSettings);
-                if (FormValidation.Kind.ERROR == res.kind) break;
-                res = scanSettingsManualDescriptor.doCheckJsonPolicy(jsonPolicy);
                 if (FormValidation.Kind.ERROR == res.kind) break;
             }
             if (config instanceof ConfigGlobal) {
