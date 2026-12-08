@@ -21,3 +21,7 @@ input[type='text'].errorField, input[type='password'].errorField, textarea.error
     margin-top: 0em;
     border-top-style: none;
 }
+
+.ptai-gitignore-syntax .ptai-ant-source-setting {
+    display: none !important;
+}

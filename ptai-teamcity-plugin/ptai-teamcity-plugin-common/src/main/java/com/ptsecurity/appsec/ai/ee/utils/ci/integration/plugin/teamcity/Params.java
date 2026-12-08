@@ -138,6 +138,7 @@ public class Params {
      */
     public static final String VERBOSE = PARAM("Verbose");
     public static final String INCLUDES = PARAM("Includes");
+    public static final String SOURCE_SYNTAX = PARAM("SourceSyntax");
     public static final String REMOVE_PREFIX = PARAM("RemovePrefix");
     public static final String EXCLUDES = PARAM("Excludes");
     public static final String PATTERN_SEPARATOR = PARAM("PatternSeparator");

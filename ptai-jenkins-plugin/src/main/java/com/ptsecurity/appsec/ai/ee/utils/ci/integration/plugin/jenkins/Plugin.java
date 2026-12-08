@@ -1,6 +1,7 @@
 package com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.jenkins;
 
 import com.ptsecurity.appsec.ai.ee.scan.errors.SettingsMustBeSetUpException;
+import com.ptsecurity.appsec.ai.ee.scan.sources.SourceSyntax;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.AbstractTool;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.Resources;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.AictlAiproj;
@@ -87,6 +88,8 @@ public class Plugin extends Builder implements SimpleBuildStep {
     @Getter
     private boolean retry;
 
+    private String sourceSyntax;
+
     @Getter
     private int retryTime = GenericAstJob.DEFAULT_RETRY_TIME_SECONDS;
 
@@ -98,6 +101,15 @@ public class Plugin extends Builder implements SimpleBuildStep {
     @DataBoundSetter
     public void setRetryTime(final int retryTime) {
         this.retryTime = retryTime;
+    }
+
+    public String getSourceSyntax() {
+        return SourceSyntax.fromString(sourceSyntax).name();
+    }
+
+    @DataBoundSetter
+    public void setSourceSyntax(final String sourceSyntax) {
+        this.sourceSyntax = sourceSyntax;
     }
 
     @Getter
@@ -329,6 +341,7 @@ public class Plugin extends Builder implements SimpleBuildStep {
                 .listener(listener)
                 .buildInfo(buildInfo)
                 .transfers(transfers)
+                .sourceSyntax(SourceSyntax.fromString(sourceSyntax))
                 .fullScanMode(fullScanMode)
                 .retry(retry)
                 .retryTime(retryTime)

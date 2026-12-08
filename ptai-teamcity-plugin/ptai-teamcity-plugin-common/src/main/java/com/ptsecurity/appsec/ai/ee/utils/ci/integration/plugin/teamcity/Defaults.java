@@ -137,6 +137,8 @@ public class Defaults {
      */
     public static final String INCLUDES = Transfer.DEFAULT_INCLUDES;
 
+    public static final String SOURCE_SYNTAX = EMPTY;
+
     /**
      * See {@link Params#REMOVE_PREFIX}
      */

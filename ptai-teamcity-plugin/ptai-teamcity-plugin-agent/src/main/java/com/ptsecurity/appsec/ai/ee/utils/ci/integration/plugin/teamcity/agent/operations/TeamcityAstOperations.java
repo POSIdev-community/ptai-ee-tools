@@ -5,6 +5,7 @@ import com.ptsecurity.appsec.ai.ee.scan.result.ScanBriefDetailed;
 import com.ptsecurity.appsec.ai.ee.scan.sources.Transfer;
 import com.ptsecurity.appsec.ai.ee.scan.sources.Transfers;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.Resources;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.AictlSourceUpload;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.report.ScanReports;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.operations.AstOperations;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.TeamcityScanStatistics;
@@ -46,6 +47,18 @@ public class TeamcityAstOperations implements AstOperations {
 
         FileCollector.collectToFolder(transfers, owner.getAgent().getCheckoutDirectory(), target, owner);
         return target.getAbsolutePath();
+    }
+
+    @Override
+    @NonNull
+    public AictlSourceUpload sourceUpload() throws GenericException {
+        File workspace = owner.getAgent().getCheckoutDirectory();
+        Transfer transfer = AictlSourceUpload.firstTransfer(owner.getTransfers());
+        try {
+            return AictlSourceUpload.fromTransfer(workspace, transfer);
+        } catch (IOException e) {
+            throw GenericException.raise("Cannot prepare source selection", e);
+        }
     }
 
     @Override

@@ -43,6 +43,17 @@ import static com.ptsecurity.appsec.ai.ee.utils.ci.integration.utils.ScanDataPac
 public class RemoteFileUtils extends MasterToSlaveCallable<FilePath, GenericException> {
     protected final Executor executor;
 
+    public static Transfer expandTransfer(@NonNull final JenkinsAstJob job, @NonNull final Transfer transfer) {
+        return Transfer.builder()
+                .excludes(job.replaceMacro(transfer.getExcludes()))
+                .flatten(transfer.isFlatten())
+                .useDefaultExcludes(transfer.isUseDefaultExcludes())
+                .includes(job.replaceMacro(transfer.getIncludes()))
+                .patternSeparator(transfer.getPatternSeparator())
+                .removePrefix(job.replaceMacro(transfer.getRemovePrefix()))
+                .build();
+    }
+
     public static FilePath stage(
             @NonNull final JenkinsAstJob jenkinsAstJob,
             @NonNull final String target) throws GenericException {
@@ -227,16 +238,9 @@ public class RemoteFileUtils extends MasterToSlaveCallable<FilePath, GenericExce
             this.target = target;
 
             transfers = new Transfers();
-            for (Transfer transfer : jenkinsAstJob.getTransfers())
-                transfers.addTransfer(Transfer.builder()
-                        .excludes(jenkinsAstJob.replaceMacro(transfer.getExcludes()))
-                        .flatten(transfer.isFlatten())
-                        .useDefaultExcludes(transfer.isUseDefaultExcludes())
-                        .includes(jenkinsAstJob.replaceMacro(transfer.getIncludes()))
-                        .patternSeparator(transfer.getPatternSeparator())
-                        .removePrefix(jenkinsAstJob.replaceMacro(transfer.getRemovePrefix()))
-                        .build());
-
+            for (Transfer transfer : jenkinsAstJob.getTransfers()) {
+                transfers.addTransfer(expandTransfer(jenkinsAstJob, transfer));
+            }
         }
         protected final Transfers transfers;
         protected final String dir;

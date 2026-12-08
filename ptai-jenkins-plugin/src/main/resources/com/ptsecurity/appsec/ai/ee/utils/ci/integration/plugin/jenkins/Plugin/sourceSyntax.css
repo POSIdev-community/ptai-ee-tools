@@ -1,0 +1,19 @@
+.ptai-source-sets > .repeated-container > .repeated-chunk > .repeated-chunk__header:empty + .jenkins-repeated-chunk__content {
+    padding-top: 0.9375rem;
+}
+
+.ptai-source-sets .jenkins-form-item:has(> .advancedLink) {
+    margin-block: 0;
+}
+
+.ptai-source-sets .tbody.dropdownList-container {
+    margin-bottom: 0;
+}
+
+.ptai-source-sets > .repeated-container > .repeated-chunk > .repeated-chunk__header:empty,
+.ptai-source-sets > .repeated-container > .repeated-chunk.only .ptai-transfer-delete,
+.ptai-source-scope[data-source-syntax="GITIGNORE"] .ptai-ant-source-setting,
+.ptai-source-scope[data-source-syntax="GITIGNORE"] .ptai-source-sets .repeatable-add,
+.ptai-source-scope[data-source-syntax="GITIGNORE"] .ptai-source-sets > .repeated-container > .repeated-chunk:not(.to-be-removed) ~ .repeated-chunk {
+    display: none !important;
+}
