@@ -17,6 +17,7 @@ import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.jenkins.credentia
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.jenkins.serversettings.ServerSettings;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.jenkins.utils.Validator;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.tasks.CheckServerTask;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.utils.ServerUrlAllowlist;
 import hudson.Extension;
 import hudson.model.*;
 import hudson.model.queue.Tasks;
@@ -28,6 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.jenkinsci.Symbol;
 import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.QueryParameter;
+import org.kohsuke.stapler.interceptor.RequirePOST;
 
 import java.util.Collections;
 import java.util.Optional;
@@ -41,30 +43,44 @@ public class ServerSettingsDescriptor extends Descriptor<ServerSettings> {
         super(ServerSettings.class);
     }
 
-    public FormValidation doCheckServerUrl(@QueryParameter String value) {
-        FormValidation res = Validator.doCheckFieldNotEmpty(value, Resources.i18n_ast_settings_server_url_message_empty());
-        if (FormValidation.Kind.ERROR == res.kind) {
-            return res;
+    public FormValidation doCheckServerUrl(@AncestorInPath Item item, @QueryParameter String value) {
+        if (!Validator.doCheckFieldNotEmpty(value)) {
+            return FormValidation.error(Resources.i18n_ast_settings_server_url_message_empty());
         }
 
-        return Validator.doCheckFieldUrl(value, Resources.i18n_ast_settings_server_url_message_invalid());
+        if (!ServerUrlAllowlist.isValid(value)) {
+            return FormValidation.error(Resources.i18n_ast_settings_server_url_message_invalid());
+        }
+
+        if (item != null && item.hasPermission(Item.CONFIGURE)
+                && !Jenkins.get().getDescriptorByType(PluginDescriptor.class).isServerUrlAllowed(value)) {
+            return FormValidation.error(Resources.i18n_ast_settings_server_url_message_not_allowed());
+        }
+
+        return FormValidation.ok();
     }
 
+    @RequirePOST
     public FormValidation doTestServer(
             @AncestorInPath Item item,
             @QueryParameter("serverUrl") final String serverUrl,
-            @QueryParameter("serverCredentialsId") final String serverCredentialsId,
-            @QueryParameter("serverInsecure") final boolean serverInsecure) {
+            @QueryParameter("serverCredentialsId") final String serverCredentialsId) {
+        if (item == null) {
+            Jenkins.get().checkPermission(Jenkins.ADMINISTER);
+        } else {
+            item.checkPermission(Item.CONFIGURE);
+        }
+
+        FormValidation validation = doCheckServerUrl(item, serverUrl);
+        if (validation.kind == FormValidation.Kind.ERROR) {
+            return validation;
+        }
+        if (!Validator.doCheckFieldNotEmpty(serverCredentialsId)) {
+            return FormValidation.error(Resources.i18n_ast_settings_server_credentials_message_empty());
+        }
+
         try {
             log.trace("Test PT AI server {} connection", serverUrl);
-            if (!Validator.doCheckFieldNotEmpty(serverUrl)){
-                throw new RuntimeException(Resources.i18n_ast_settings_server_url_message_empty());
-            }
-
-            if (!Validator.doCheckFieldNotEmpty(serverCredentialsId)) {
-                throw new RuntimeException(Resources.i18n_ast_settings_server_credentials_message_empty());
-            }
-
             Credentials credentials = CredentialsImpl.getCredentialsById(item, serverCredentialsId);
 
             String ptAiToken = Optional.ofNullable(credentials.getToken())
@@ -79,9 +95,9 @@ public class ServerSettingsDescriptor extends Descriptor<ServerSettings> {
             AictlClient client = Factory.client(
                     ControllerEnvironment.get(),
                     ConnectionSettings.builder()
-                            .url(serverUrl)
+                            .url(serverUrl.trim())
                             .credentials(TokenCredentials.builder().token(ptAiToken).build())
-                            .insecure(serverInsecure)
+                            .insecure(pluginDescriptor.isServerInsecure())
                             .caCertsPem(credentials.getServerCaCertificates())
                             .build(),
                     advancedSettings);
@@ -105,7 +121,7 @@ public class ServerSettingsDescriptor extends Descriptor<ServerSettings> {
             @AncestorInPath Item item,
             @QueryParameter String serverCredentialsId) {
         if (item == null && !Jenkins.get().hasPermission(Jenkins.ADMINISTER) ||
-                item != null && !item.hasPermission(Item.EXTENDED_READ)) {
+                item != null && !item.hasPermission(Item.CONFIGURE)) {
             return new StandardListBoxModel().includeCurrentValue(serverCredentialsId);
         }
 
@@ -123,6 +139,7 @@ public class ServerSettingsDescriptor extends Descriptor<ServerSettings> {
                         item,
                         BASE_CREDENTIAL_TYPE,
                         Collections.<DomainRequirement>emptyList(),
-                        CredentialsMatchers.always());
+                        CredentialsMatchers.always())
+                .includeCurrentValue(serverCredentialsId);
     }
 }

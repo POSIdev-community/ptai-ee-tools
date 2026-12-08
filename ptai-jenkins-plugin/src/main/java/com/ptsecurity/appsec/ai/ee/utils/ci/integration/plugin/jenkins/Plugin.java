@@ -201,14 +201,9 @@ public class Plugin extends Builder implements SimpleBuildStep {
 
     @Override
     public void perform(@Nonnull Run<?, ?> build, @Nonnull FilePath workspace, @Nonnull Launcher launcher, @Nonnull TaskListener listener) throws IOException, InterruptedException {
-        Jenkins jenkins = Jenkins.get();
         final BuildEnv currentBuildEnv = new BuildEnv(getEnvironmentVariables(build, listener), workspace, build.getTimestamp());
         final BuildInfo buildInfo = new BuildInfo(currentBuildEnv, null);
         buildInfo.setEffectiveEnvironmentInBuildInfo();
-
-        Item item = jenkins.getItem("/");
-        if (build instanceof AbstractBuild)
-            item = ((AbstractBuild)build).getProject();
 
         PluginDescriptor descriptor = this.getDescriptor();
 
@@ -272,27 +267,26 @@ public class Plugin extends Builder implements SimpleBuildStep {
 
         ServerSettings serverSettings;
         String configName = null;
-        Credentials credentials;
-        String credentialsId;
-        String serverUrl;
-        boolean serverInsecure;
 
         if (config instanceof ConfigGlobal) {
             // Settings are defined globally, job just refers them using configName
             configName = ((ConfigGlobal) config).getConfigName();
             Config base = descriptor.getConfig(configName);
+            if (base == null) {
+                throw new AbortException(Resources.i18n_ast_settings_config_global_name_message_empty());
+            }
             serverSettings = base.getServerSettings();
-            credentialsId = serverSettings.getServerCredentialsId();
-            credentials = CredentialsImpl.getCredentialsById(item, credentialsId);
-            serverUrl = serverSettings.getServerUrl();
-            serverInsecure = serverSettings.isServerInsecure();
         } else {
-            ConfigCustom configCustom = (ConfigCustom) config;
-            credentialsId = configCustom.getServerSettings().getServerCredentialsId();
-            credentials = CredentialsImpl.getCredentialsById(item, credentialsId);
-            serverUrl = configCustom.getServerSettings().getServerUrl();
-            serverInsecure = configCustom.getServerSettings().isServerInsecure();
+            serverSettings = ((ConfigCustom) config).getServerSettings();
         }
+
+        String serverUrl = serverSettings.getServerUrl();
+        if (!descriptor.isServerUrlAllowed(serverUrl)) {
+            throw new AbortException(Resources.i18n_ast_settings_server_url_message_not_allowed());
+        }
+
+        String credentialsId = serverSettings.getServerCredentialsId();
+        Credentials credentials = CredentialsImpl.getCredentialsById(build, credentialsId);
 
         AdvancedSettings advancedSettings = new AdvancedSettings();
         advancedSettings.apply(descriptor.getAdvancedSettings());
@@ -331,7 +325,7 @@ public class Plugin extends Builder implements SimpleBuildStep {
                         .url(serverUrl)
                         .credentials(TokenCredentials.builder().token(ptAiToken).build())
                         .caCertsPem(credentials.getServerCaCertificates())
-                        .insecure(serverInsecure)
+                        .insecure(descriptor.isServerInsecure())
                         .build())
                 .async(workMode instanceof WorkModeAsync)
                 .plugin(this)

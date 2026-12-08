@@ -19,18 +19,11 @@ f.entry(
     c.select()
 }
 
-f.entry(
-        title: _('serverInsecure'),
-        field: 'serverInsecure',
-        default: 'false') {
-    f.checkbox()
-}
-
 f.block() {
     f.validateButton(
             title: _('testServer'),
             progress: _('testServerProgress'),
             method: 'testServer',
-            with: 'serverUrl,serverCredentialsId,serverInsecure'
+            with: 'serverUrl,serverCredentialsId'
     )
 }
