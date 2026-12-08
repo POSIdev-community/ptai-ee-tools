@@ -47,7 +47,8 @@ public class ScanBrief {
         V610("6.1.0"),
         V620("6.2.0"),
         V630("6.3.0"),
-        V640("6.4.0");
+        V640("6.4.0"),
+        V650("6.5.0");
 
         private final String prefix;
 
@@ -169,7 +170,8 @@ public class ScanBrief {
             SOLIDITY("Solidity"),
             SCALA("Scala"),
             ONE_C("OneC"),
-            DART("Dart");
+            DART("Dart"),
+            PERL("Perl");
 
             public static Language fromString(@NonNull final String value) {
                 for (Language language : Language.values())
