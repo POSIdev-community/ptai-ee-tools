@@ -182,15 +182,40 @@ public class AictlClient {
             @NonNull final UUID branchId,
             @NonNull final String sourcesPath,
             final List<String> excludes) throws GenericException {
+        updateSources(
+                projectId,
+                branchId,
+                new AictlSourceUpload(
+                        sourcesPath,
+                        Collections.emptyList(),
+                        excludes == null ? Collections.emptyList() : excludes,
+                        Collections.emptyList(),
+                        Collections.emptyList()));
+    }
+
+    public void updateSources(
+            @NonNull final UUID projectId,
+            @NonNull final UUID branchId,
+            @NonNull final AictlSourceUpload sources) throws GenericException {
         Command.CommandBuilder builder = commandBuilder(
-                "update", "sources", sourcesPath,
+                "update", "sources", sources.getPath(),
                 "-p", projectId.toString(), "-b", branchId.toString(),
                 "--temp-dir", environment.scratchDir());
 
-        if (excludes != null) {
-            for (String exclude : excludes) {
-                builder.arg("-e").arg(exclude);
-            }
+        for (String include : sources.getIncludes()) {
+            builder.arg("--include").arg(include);
+        }
+
+        for (String file : sources.getIncludeFiles()) {
+            builder.arg("--include-from").arg(file);
+        }
+
+        for (String exclude : sources.getExcludes()) {
+            builder.arg("-e").arg(exclude);
+        }
+
+        for (String file : sources.getExcludeFiles()) {
+            builder.arg("--exclude-from").arg(file);
         }
 
         checked("PT AI project sources upload failed", builder.build());
