@@ -23,15 +23,16 @@ f.section(
         }
     }
 
+    f.entry(title: Resources.i18n_ast_settings_server_allowed_urls_label(), field: 'allowedServerUrls',
+            help: descriptor.getHelpFile('allowedServerUrls')) {
+        f.textarea()
+    }
+    f.entry(title: Resources.i18n_ast_settings_server_insecure_label(), field: 'serverInsecure',
+            help: descriptor.getHelpFile('serverInsecure')) {
+        f.checkbox()
+    }
+
     f.advanced() {
-        f.entry(title: Resources.i18n_ast_settings_server_allowed_urls_label(), field: 'allowedServerUrls',
-                description: Resources.i18n_ast_settings_server_allowed_urls_hint()) {
-            f.textarea()
-        }
-        f.entry(title: Resources.i18n_ast_settings_server_insecure_label(), field: 'serverInsecure',
-                description: Resources.i18n_ast_settings_server_admin_insecure_hint()) {
-            f.checkbox()
-        }
         f.entry(
                 title: Resources.i18n_ast_settings_advanced_label(),
                 field: 'advancedSettings') {

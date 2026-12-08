@@ -4,6 +4,7 @@ import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Constant
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Labels;
 import jetbrains.buildServer.controllers.BasePropertiesBean;
 import jetbrains.buildServer.controllers.admin.AdminPage;
+import jetbrains.buildServer.serverSide.auth.Permission;
 import jetbrains.buildServer.serverSide.crypt.RSACipher;
 import jetbrains.buildServer.web.openapi.PagePlaces;
 import jetbrains.buildServer.web.openapi.PluginDescriptor;
@@ -40,6 +41,11 @@ public class AstAdminPage extends AdminPage {
     @Override
     public String getGroup() {
         return INTEGRATIONS_GROUP;
+    }
+
+    @Override
+    public boolean isAvailable(@NonNull HttpServletRequest request) {
+        return super.isAvailable(request) && checkHasGlobalPermission(request, Permission.CHANGE_SERVER_SETTINGS);
     }
 
     @Override

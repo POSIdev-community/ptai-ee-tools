@@ -41,6 +41,7 @@ import java.net.URL;
 import java.util.*;
 import java.util.jar.Attributes;
 import java.util.jar.Manifest;
+import java.util.stream.Collectors;
 
 import static com.ptsecurity.appsec.ai.ee.utils.ci.integration.jobs.GenericAstJob.DEFAULT_RETRY_TIME_SECONDS;
 import static com.ptsecurity.appsec.ai.ee.utils.ci.integration.jobs.GenericAstJob.RETRY_INTERVAL_SECONDS;
@@ -65,7 +66,7 @@ public class PluginDescriptor extends BuildStepDescriptor<Builder> {
         return globalConfigs.getView();
     }
 
-    public boolean isServerUrlAllowed(final String url) {
+    public List<String> getAllowedServerUrlsList() {
         List<String> urls = new ArrayList<>(ServerUrlAllowlist.parse(allowedServerUrls));
         for (Config config : getGlobalConfigs()) {
             if (config.getServerSettings() != null) {
@@ -73,7 +74,11 @@ public class PluginDescriptor extends BuildStepDescriptor<Builder> {
             }
         }
 
-        return ServerUrlAllowlist.contains(urls, url);
+        return urls.stream().filter(ServerUrlAllowlist::isValid).distinct().collect(Collectors.toList());
+    }
+
+    public boolean isServerUrlAllowed(final String url) {
+        return ServerUrlAllowlist.contains(getAllowedServerUrlsList(), url);
     }
 
     public TransferDescriptor getTransferDescriptor() {
@@ -97,12 +102,9 @@ public class PluginDescriptor extends BuildStepDescriptor<Builder> {
     }
 
     @Override
-    public boolean configure(StaplerRequest request, JSONObject formData) throws FormException {
+    public boolean configure(StaplerRequest request, JSONObject formData) {
         Jenkins.get().checkPermission(Jenkins.ADMINISTER);
         String newAllowedServerUrls = formData.optString("allowedServerUrls", allowedServerUrls);
-        if (ServerUrlAllowlist.parse(newAllowedServerUrls).stream().anyMatch(url -> !ServerUrlAllowlist.isValid(url))) {
-            throw new FormException(Resources.i18n_ast_settings_server_allowed_urls_message_invalid(), "allowedServerUrls");
-        }
 
         List<Config> configs = Collections.emptyList();
         String newAdvancedSettings = formData.optString("advancedSettings", advancedSettings);

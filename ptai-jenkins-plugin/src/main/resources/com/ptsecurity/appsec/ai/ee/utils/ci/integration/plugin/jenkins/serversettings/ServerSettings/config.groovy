@@ -10,7 +10,11 @@ def c = namespace(CredentialsTagLib)
 f.entry(
         title: Resources.i18n_ast_settings_server_url_label(),
         field: 'serverUrl') {
-    f.textbox()
+    if (context.getVariable('ptaiEditGlobalServerUrl')) {
+        f.textbox()
+    } else {
+        f.select()
+    }
 }
 
 f.entry(

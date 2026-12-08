@@ -26,6 +26,7 @@ import hudson.util.FormValidation;
 import hudson.util.ListBoxModel;
 import jenkins.model.Jenkins;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.jenkinsci.Symbol;
 import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.QueryParameter;
@@ -109,6 +110,29 @@ public class ServerSettingsDescriptor extends Descriptor<ServerSettings> {
         } catch (Exception e) {
             return Validator.error(e);
         }
+    }
+
+    public ListBoxModel doFillServerUrlItems(
+            @AncestorInPath Item item,
+            @QueryParameter String serverUrl) {
+        ListBoxModel items = new ListBoxModel();
+
+        boolean canView = item == null
+                ? Jenkins.get().hasPermission(Jenkins.ADMINISTER)
+                : item.hasPermission(Item.EXTENDED_READ) || item.hasPermission(Item.CONFIGURE);
+
+        if (canView) {
+            PluginDescriptor pluginDescriptor = Jenkins.get().getDescriptorByType(PluginDescriptor.class);
+            for (String url : pluginDescriptor.getAllowedServerUrlsList()) {
+                items.add(url, url);
+            }
+        }
+
+        String current = StringUtils.trimToEmpty(serverUrl);
+        if (!current.isEmpty() && items.stream().noneMatch(option -> option.value.equals(current))) {
+            items.add(current, current);
+        }
+        return items;
     }
 
     private static final Class<Credentials> BASE_CREDENTIAL_TYPE = Credentials.class;

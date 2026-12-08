@@ -40,8 +40,7 @@
         var ptaiServerSettingsLocalFieldRows = [
             'row_${SERVER_SETTINGS_LOCAL_URL}',
             'row_${SERVER_SETTINGS_LOCAL_TOKEN}',
-            'row_${SERVER_SETTINGS_LOCAL_CERTIFICATES}',
-            'row_${SERVER_SETTINGS_LOCAL_INSECURE}' ];
+            'row_${SERVER_SETTINGS_LOCAL_CERTIFICATES}' ];
 
         // ... converts array to varargs
         ptaiServerSettingsChange = function () {
@@ -297,8 +296,12 @@
             <label for="${SERVER_SETTINGS_LOCAL_URL}">${LABEL_SERVER_SETTINGS_LOCAL_URL}<l:star/></label>
         </th>
         <td>
-            <props:textProperty name="${SERVER_SETTINGS_LOCAL_URL}" className="longField"/>
-            <span class="smallNote">${HINT_SERVER_SETTINGS_LOCAL_URL}</span>
+            <props:selectProperty name="${SERVER_SETTINGS_LOCAL_URL}" enableFilter="true" className="longField">
+                <c:forEach var="ptaiAllowedUrl" items="${ptaiAllowedUrlList}">
+                    <props:option value="${ptaiAllowedUrl}"
+                                  currValue="${propertiesBean.properties[SERVER_SETTINGS_LOCAL_URL]}"><c:out value="${ptaiAllowedUrl}"/></props:option>
+                </c:forEach>
+            </props:selectProperty>
             <span class="error" id="error_${SERVER_SETTINGS_LOCAL_URL}"></span>
         </td>
     </tr>
@@ -330,16 +333,6 @@
         </td>
     </tr>
 
-    <tr id="row_${SERVER_SETTINGS_LOCAL_INSECURE}">
-        <th>
-            <label for="${SERVER_SETTINGS_LOCAL_INSECURE}">${LABEL_SERVER_SETTINGS_LOCAL_INSECURE}</label>
-        </th>
-        <td>
-            <props:checkboxProperty name="${SERVER_SETTINGS_LOCAL_INSECURE}"/>
-            <span class="smallNote">${HINT_SERVER_SETTINGS_LOCAL_INSECURE}</span>
-            <span class="error" id="error_${SERVER_SETTINGS_LOCAL_INSECURE}"></span>
-        </td>
-    </tr>
     </tbody>
 </l:settingsGroup>
 

@@ -23,7 +23,10 @@ PtaiAbstractSettingsForm = OO.extend(BS.AbstractPasswordForm, {
         let that = this;
         return OO.extend(BS.ErrorsAwareListener, {
             handle: function(field, elem) {
-                $("error_" + field).innerHTML = elem.firstChild.nodeValue;
+                let errorElement = $("error_" + field);
+                if (errorElement) {
+                    errorElement.textContent = (elem && elem.textContent) ? elem.textContent : "";
+                }
                 that.highlightErrorField($(field));
             },
 
@@ -188,6 +191,10 @@ PtaiConnectionSettingsForm = OO.extend(PtaiAbstractSettingsForm, {
         return OO.extend(parentListener, {
             onPtaiServerSettingsError: function(elem) {
                 this.handle("ptaiServerSettings", elem);
+            },
+
+            onPtaiAllowedServerUrlsError: function(elem) {
+                this.handle("ptaiAllowedServerUrls", elem);
             },
 
             onPtaiUrlError: function(elem) {
