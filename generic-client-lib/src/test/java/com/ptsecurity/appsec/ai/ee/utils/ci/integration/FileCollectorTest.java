@@ -25,6 +25,7 @@ import java.nio.file.Path;
 import java.util.*;
 
 import static org.junit.jupiter.api.condition.OS.LINUX;
+import static org.junit.jupiter.api.condition.OS.MAC;
 
 public class FileCollectorTest extends BaseTest {
     private static final Map<Locale, String> NATIONAL_FILE_NAMES = new HashMap<>();
@@ -63,6 +64,32 @@ public class FileCollectorTest extends BaseTest {
 
         File zip = FileCollector.collect(null, sources.toFile(), new Tool());
         Assertions.assertTrue(zip.exists());
+    }
+
+    @SneakyThrows
+    @Test
+    @EnabledOnOs({LINUX, MAC})
+    public void stageAntSourcesWithoutFollowingDirectoryLinks(@TempDir final Path temp) {
+        Path checkout = Files.createDirectory(temp.resolve("checkout"));
+        Path outside = Files.createDirectory(temp.resolve("other-files"));
+        Files.writeString(checkout.resolve("source.txt"), "source");
+        Path externalFile = Files.writeString(outside.resolve("other.txt"), "other");
+        Files.createSymbolicLink(checkout.resolve("alias.txt"), Path.of("source.txt"));
+        Files.createSymbolicLink(checkout.resolve("excluded.txt"), Path.of("source.txt"));
+        Files.createSymbolicLink(checkout.resolve("outside.txt"), externalFile);
+        Files.createSymbolicLink(checkout.resolve("extra"), outside);
+
+        Transfer transfer = new Transfer();
+        transfer.setExcludes("excluded.txt");
+        Path staged = temp.resolve("staged");
+        FileCollector.collectToFolder(new Transfers().addTransfer(transfer), checkout.toFile(), staged.toFile(), new Tool());
+
+        Assertions.assertEquals("source", Files.readString(staged.resolve("source.txt")));
+        Assertions.assertEquals("source", Files.readString(staged.resolve("alias.txt")));
+        Assertions.assertFalse(Files.isSymbolicLink(staged.resolve("alias.txt")));
+        try (java.util.stream.Stream<Path> files = Files.list(staged)) {
+            Assertions.assertEquals(2, files.count());
+        }
     }
 
     @SneakyThrows

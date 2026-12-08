@@ -17,6 +17,7 @@ import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.jenkins.scansetti
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.jenkins.utils.Validator;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.jenkins.workmode.WorkMode;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.jenkins.workmode.WorkModeSync;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.utils.ServerUrlAllowlist;
 import hudson.Extension;
 import hudson.model.AbstractProject;
 import hudson.tasks.BuildStepDescriptor;
@@ -40,6 +41,7 @@ import java.net.URL;
 import java.util.*;
 import java.util.jar.Attributes;
 import java.util.jar.Manifest;
+import java.util.stream.Collectors;
 
 import static com.ptsecurity.appsec.ai.ee.utils.ci.integration.jobs.GenericAstJob.DEFAULT_RETRY_TIME_SECONDS;
 import static com.ptsecurity.appsec.ai.ee.utils.ci.integration.jobs.GenericAstJob.RETRY_INTERVAL_SECONDS;
@@ -54,8 +56,29 @@ public class PluginDescriptor extends BuildStepDescriptor<Builder> {
     @Getter
     private String advancedSettings = null;
 
+    @Getter
+    private String allowedServerUrls;
+
+    @Getter
+    private boolean serverInsecure;
+
     public List<Config> getGlobalConfigs() {
         return globalConfigs.getView();
+    }
+
+    public List<String> getAllowedServerUrlsList() {
+        List<String> urls = new ArrayList<>(ServerUrlAllowlist.parse(allowedServerUrls));
+        for (Config config : getGlobalConfigs()) {
+            if (config.getServerSettings() != null) {
+                urls.add(config.getServerSettings().getServerUrl());
+            }
+        }
+
+        return urls.stream().filter(ServerUrlAllowlist::isValid).distinct().collect(Collectors.toList());
+    }
+
+    public boolean isServerUrlAllowed(final String url) {
+        return ServerUrlAllowlist.contains(getAllowedServerUrlsList(), url);
     }
 
     public TransferDescriptor getTransferDescriptor() {
@@ -80,8 +103,11 @@ public class PluginDescriptor extends BuildStepDescriptor<Builder> {
 
     @Override
     public boolean configure(StaplerRequest request, JSONObject formData) {
+        Jenkins.get().checkPermission(Jenkins.ADMINISTER);
+        String newAllowedServerUrls = formData.optString("allowedServerUrls", allowedServerUrls);
+
         List<Config> configs = Collections.emptyList();
-        String newAdvancedSettings = advancedSettings;
+        String newAdvancedSettings = formData.optString("advancedSettings", advancedSettings);
         // noinspection ConstantConditions
         do {
             if (formData.isEmpty()) break;
@@ -94,12 +120,12 @@ public class PluginDescriptor extends BuildStepDescriptor<Builder> {
             if ((jsonConfigs instanceof JSONObject) && ((JSONObject) jsonConfigs).isEmpty()) break;
 
             configs = request.bindJSONToList(Config.class, jsonConfigs);
-
-            newAdvancedSettings = formData.getString("advancedSettings");
         } while (false);
 
         globalConfigs.replaceBy(configs);
         advancedSettings = newAdvancedSettings;
+        allowedServerUrls = newAllowedServerUrls;
+        serverInsecure = formData.optBoolean("serverInsecure", serverInsecure);
         save();
         return true;
     }
@@ -168,7 +194,7 @@ public class PluginDescriptor extends BuildStepDescriptor<Builder> {
                 }
             } else if (config instanceof ConfigCustom) {
                 ServerSettingsDescriptor serverSettingsDescriptor = Jenkins.get().getDescriptorByType(ServerSettingsDescriptor.class);
-                res = serverSettingsDescriptor.doCheckServerUrl(serverUrl);
+                res = serverSettingsDescriptor.doCheckServerUrl(null, serverUrl);
                 if (FormValidation.Kind.ERROR == res.kind) break;
                 if (!Validator.doCheckFieldNotEmpty(serverCredentialsId)) {
                     res = Validator.error(Resources.i18n_ast_settings_server_credentials_message_empty());

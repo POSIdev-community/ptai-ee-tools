@@ -2,10 +2,15 @@ package com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.runner;
 
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.admin.AstAdminSettings;
 import jetbrains.buildServer.ExtensionHolder;
+import jetbrains.buildServer.parameters.ReferencesResolverUtil;
 import jetbrains.buildServer.serverSide.BuildStartContext;
 import jetbrains.buildServer.serverSide.BuildStartContextProcessor;
+import jetbrains.buildServer.serverSide.SRunnerContext;
 import lombok.NonNull;
 
+import java.util.Properties;
+
+import static com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Constants.*;
 import static com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Params.*;
 
 /**
@@ -27,16 +32,29 @@ public class AstBuildStartContextProcessor implements BuildStartContextProcessor
     }
 
     /**
-     * Adds globally defined parameter values to agent job as these parameters aren't
-     * part of build step configuration
+     * Adds administrator-controlled settings only to enabled PT AI runners.
      * @param context Agent job context
      */
     @Override
     public void updateParameters(@NonNull BuildStartContext context) {
-        context.addSharedParameter(URL, settings.getValue(URL));
-        context.addSharedParameter(TOKEN, settings.getValue(TOKEN));
-        context.addSharedParameter(CERTIFICATES, settings.getValue(CERTIFICATES));
-        context.addSharedParameter(INSECURE, settings.getValue(INSECURE));
+        Properties global = settings.getProperties();
+        for (SRunnerContext runner : context.getRunnerContexts()) {
+            if (!runner.isEnabled() || !RUNNER_TYPE.equals(runner.getType())) {
+                continue;
+            }
+
+            boolean usesGlobal = AstRunnerSettings.usesGlobalConnectionSettings(runner);
+            String url = usesGlobal ? global.getProperty(URL) : runner.getParameters().get(URL);
+
+            boolean allowed = AstAdminSettings.isServerUrlAllowed(global, url);
+            runner.addRunnerParameter(URL, allowed ? ReferencesResolverUtil.escape(url.trim()) : EMPTY);
+            runner.addRunnerParameter(INSECURE, TRUE.equals(global.getProperty(ADMIN_INSECURE)) ? TRUE : FALSE);
+
+            if (usesGlobal) {
+                runner.addRunnerParameter(TOKEN, allowed ? ReferencesResolverUtil.escape(global.getProperty(TOKEN, EMPTY)) : EMPTY);
+                runner.addRunnerParameter(CERTIFICATES, allowed ? ReferencesResolverUtil.escape(global.getProperty(CERTIFICATES, EMPTY)) : EMPTY);
+            }
+        }
     }
 
     public void register() {

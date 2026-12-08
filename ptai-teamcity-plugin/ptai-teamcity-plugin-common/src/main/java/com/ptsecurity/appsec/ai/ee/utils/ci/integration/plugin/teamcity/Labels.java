@@ -12,6 +12,7 @@ public class Labels {
     public static final String CHECK = "Check AST settings";
 
     // PT AI server connection settings labels
+    public static final String ALLOWED_SERVER_URLS = Resources.i18n_ast_settings_server_allowed_urls_label();
     public static final String URL = Resources.i18n_ast_settings_server_url_label();
     public static final String TOKEN = Resources.i18n_ast_settings_server_token_label();
     public static final String CERTIFICATES = Resources.i18n_ast_settings_server_ca_pem_label();

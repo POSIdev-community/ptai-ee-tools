@@ -2,7 +2,6 @@
 
 <c:set var="SERVER_SETTINGS_GLOBAL_URL" value="<%=Params.URL%>"/>
 <c:set var="LABEL_SERVER_SETTINGS_GLOBAL_URL" value="<%=Labels.URL%>"/>
-<c:set var="HINT_SERVER_SETTINGS_GLOBAL_URL" value="<%=Hints.URL%>"/>
 
 <c:set var="SERVER_SETTINGS_GLOBAL_TOKEN" value="<%=Params.TOKEN%>"/>
 <c:set var="LABEL_SERVER_SETTINGS_GLOBAL_TOKEN" value="<%=Labels.TOKEN%>"/>
@@ -12,9 +11,12 @@
 <c:set var="LABEL_SERVER_SETTINGS_GLOBAL_CERTIFICATES" value="<%=Labels.CERTIFICATES%>"/>
 <c:set var="HINT_SERVER_SETTINGS_GLOBAL_CERTIFICATES" value="<%=Hints.CERTIFICATES%>"/>
 
-<c:set var="SERVER_SETTINGS_GLOBAL_INSECURE" value="<%=Params.INSECURE%>"/>
+<c:set var="ALLOWED_SERVER_URLS" value="<%=Params.ALLOWED_SERVER_URLS%>"/>
+<c:set var="LABEL_ALLOWED_SERVER_URLS" value="<%=Labels.ALLOWED_SERVER_URLS%>"/>
+<c:set var="HINT_ALLOWED_SERVER_URLS" value="<%=Hints.ALLOWED_SERVER_URLS%>"/>
+<c:set var="SERVER_SETTINGS_GLOBAL_INSECURE" value="<%=Params.ADMIN_INSECURE%>"/>
 <c:set var="LABEL_SERVER_SETTINGS_GLOBAL_INSECURE" value="<%=Labels.INSECURE%>"/>
-<c:set var="HINT_SERVER_SETTINGS_GLOBAL_INSECURE" value="<%=Hints.INSECURE%>"/>
+<c:set var="HINT_SERVER_SETTINGS_GLOBAL_INSECURE" value="<%=Hints.ADMIN_INSECURE%>"/>
 
 <c:set var="SERVER_SETTINGS" value="<%=Params.SERVER_SETTINGS%>"/>
 <c:set var="LABEL_SERVER_SETTINGS" value="<%=Labels.SERVER_SETTINGS%>"/>
@@ -29,7 +31,6 @@
 
 <c:set var="SERVER_SETTINGS_LOCAL_URL" value="<%=Params.URL%>"/>
 <c:set var="LABEL_SERVER_SETTINGS_LOCAL_URL" value="<%=Labels.URL%>"/>
-<c:set var="HINT_SERVER_SETTINGS_LOCAL_URL" value="<%=Hints.URL%>"/>
 
 <c:set var="SERVER_SETTINGS_LOCAL_TOKEN" value="<%=Params.TOKEN%>"/>
 <c:set var="LABEL_SERVER_SETTINGS_LOCAL_TOKEN" value="<%=Labels.TOKEN%>"/>
@@ -39,9 +40,6 @@
 <c:set var="LABEL_SERVER_SETTINGS_LOCAL_CERTIFICATES" value="<%=Labels.CERTIFICATES%>"/>
 <c:set var="HINT_SERVER_SETTINGS_LOCAL_CERTIFICATES" value="<%=Hints.CERTIFICATES%>"/>
 
-<c:set var="SERVER_SETTINGS_LOCAL_INSECURE" value="<%=Params.INSECURE%>"/>
-<c:set var="LABEL_SERVER_SETTINGS_LOCAL_INSECURE" value="<%=Labels.INSECURE%>"/>
-<c:set var="HINT_SERVER_SETTINGS_LOCAL_INSECURE" value="<%=Hints.INSECURE%>"/>
 
 <c:set var="BRANCH_SETTINGS" value="<%=Params.BRANCH_SETTINGS%>"/>
 <c:set var="LABEL_BRANCH_SETTINGS" value="<%=Labels.BRANCH_SETTINGS%>"/>

@@ -55,7 +55,6 @@
                     </th>
                     <td>
                         <props:textProperty name="${SERVER_SETTINGS_GLOBAL_URL}" className="longField"/>
-                        <span class="smallNote">${HINT_SERVER_SETTINGS_GLOBAL_URL}</span>
                         <span class="error" id="error_${SERVER_SETTINGS_GLOBAL_URL}"></span>
                     </td>
                 </tr>
@@ -96,6 +95,20 @@
                     </td>
                 </tr>
 			
+                <tr>
+                    <th>
+                        <label for="${ALLOWED_SERVER_URLS}">${LABEL_ALLOWED_SERVER_URLS}</label>
+                    </th>
+                    <td>
+                        <props:multilineProperty
+                                name="${ALLOWED_SERVER_URLS}"
+                                className="longField"
+                                linkTitle="${LABEL_ALLOWED_SERVER_URLS}"
+                                rows="3" cols="49" expanded="${true}"
+                                note="${HINT_ALLOWED_SERVER_URLS}"/>
+                        <span class="error" id="error_${ALLOWED_SERVER_URLS}"></span>
+                    </td>
+                </tr>
             </tbody>
         </table>
 
