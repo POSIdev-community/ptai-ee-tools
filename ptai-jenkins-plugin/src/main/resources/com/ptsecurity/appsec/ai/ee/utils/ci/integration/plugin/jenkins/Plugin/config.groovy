@@ -1,5 +1,6 @@
 package com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.jenkins.Plugin
 
+import com.ptsecurity.appsec.ai.ee.scan.sources.SourceSyntax
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.Resources
 import lib.FormTagLib
 
@@ -9,12 +10,13 @@ def st = namespace("jelly:stapler")
 def pluginDescriptor = descriptor
 def pluginInstance = instance
 def scanType = instance?.scanType ?: pluginDescriptor.scanTypeStandard
+def sourceSyntax = pluginInstance == null ? SourceSyntax.GITIGNORE.name() : pluginInstance.sourceSyntax
 
-st.adjunct(includes: 'com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.jenkins.Plugin.scanType')
+st.adjunct(includes: 'com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.jenkins.Plugin.scanType,com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.jenkins.Plugin.sourceSyntax')
 
-def scanTypeOption = { String value, String title ->
+def selectOption = { String value, String title, String current ->
     def attributes = [value: value]
-    if (scanType == value) {
+    if (current == value) {
         attributes.selected = 'selected'
     }
     option(attributes, title)
@@ -23,8 +25,8 @@ def scanTypeOption = { String value, String title ->
 f.entry(title: _('scanType')) {
     div(class: 'jenkins-select') {
         select(name: 'scanType', class: 'jenkins-select__input setting-input ptai-scan-type') {
-            scanTypeOption(pluginDescriptor.scanTypeStandard, _('scanTypeStandard'))
-            scanTypeOption(pluginDescriptor.scanTypeSbom, _('scanTypeSbom'))
+            selectOption(pluginDescriptor.scanTypeStandard, _('scanTypeStandard'), scanType)
+            selectOption(pluginDescriptor.scanTypeSbom, _('scanTypeSbom'), scanType)
         }
     }
 }
@@ -44,36 +46,39 @@ div(class: 'ptai-scan-type-block',
             default: pluginDescriptor.getDefaultScanSettingsDescriptor(),
             descriptors: pluginDescriptor.getScanSettingsDescriptors())
 
-    f.entry(
-            title: _('transfers')) {
-        set('descriptor', pluginDescriptor.transferDescriptor)
-        f.repeatable(
-                var: 'instance',
-                items: pluginInstance?.transfers,
-                name: 'transfers',
-                minimum: '1',
-                add: _('transferAdd')) {
-            table(
-                    width: '100%',
-                    padding: '0'
-            ) {
-                st.include(
-                        page: 'config.groovy',
-                        class: descriptor?.clazz
-                )
-                f.entry(
-                        title: '') {
-                    div(align: 'right', class: 'show-if-not-only') {
-                        f.repeatableDeleteButton(
-                                value: _('transferDelete')
-                        )
+    div(class: 'ptai-source-scope', 'data-source-syntax': sourceSyntax) {
+        f.entry(title: Resources.i18n_ast_settings_transfers_syntax_label(), field: 'sourceSyntax') {
+            div(class: 'jenkins-select') {
+                select(name: 'sourceSyntax', class: 'jenkins-select__input setting-input ptai-source-syntax') {
+                    selectOption(SourceSyntax.GITIGNORE.name(), Resources.i18n_ast_settings_transfers_syntax_gitignore_label(), sourceSyntax)
+                    selectOption(SourceSyntax.ANT.name(), Resources.i18n_ast_settings_transfers_syntax_ant_label(), sourceSyntax)
+                }
+            }
+        }
+
+        div(class: 'dropdownList-container tr') {
+            f.entry(title: _('transfers')) {
+                set('descriptor', pluginDescriptor.transferDescriptor)
+                div(class: 'ptai-source-sets') {
+                    f.repeatable(
+                            var: 'instance',
+                            items: pluginInstance?.transfers,
+                            name: 'transfers',
+                            minimum: '1',
+                            add: _('transferAdd')) {
+                        div {
+                            st.include(page: 'config.groovy', class: descriptor?.clazz)
+                            div(class: 'ptai-ant-source-setting ptai-transfer-delete', align: 'right') {
+                                f.repeatableDeleteButton(value: _('transferDelete'))
+                            }
+                        }
                     }
                 }
             }
         }
+        set('descriptor', pluginDescriptor)
+        set('instance', pluginInstance)
     }
-    set('descriptor', pluginDescriptor)
-    set('instance', pluginInstance)
 }
 
 div(class: 'ptai-scan-type-block',

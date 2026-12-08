@@ -1,6 +1,5 @@
 <div>
     <p>Exclude files from the Transfer set.</p>
-    <p>The string is a comma separated list of excludes for an Ant fileset eg. '**/*.log,**/*.tmp,.git/'
-        (see <a href="http://ant.apache.org/manual/dirtasks.html#patterns">Patterns</a> in the Ant manual)
-    </p>
+    <p>In aictl mode use gitignore-style excludes, for example <code>*.tmp</code> to exclude matching files at any depth. In legacy mode use Ant patterns, for example <code>**/*.tmp</code> for the same selection.</p>
+    <p>In aictl mode, enter <code>@file:ci/scan.exclude</code> in this field to read exclusion patterns from that file, one per line.</p>
 </div>
