@@ -1,5 +1,7 @@
 package com.ptsecurity.appsec.ai.ee.utils.ci.integration.jobs;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.ptsecurity.appsec.ai.ee.helpers.json.JsonPolicyHelper;
 import com.ptsecurity.appsec.ai.ee.scan.errors.Error;
@@ -300,23 +302,24 @@ public abstract class GenericAstJob extends AbstractJob implements EventConsumer
 
         process(Stage.ZIP);
         String sourcesPath = astOps.stageSources();
+        boolean hasSources = StringUtils.isNotEmpty(sourcesPath);
         try {
             branchId = genericAstTask.resolveBranch(projectId, branchName, null);
             if (branchName == null || branchName.trim().isEmpty()) {
                 branchName = GenericAstTask.DEFAULT_BRANCH_NAME;
             }
 
-            if (StringUtils.isEmpty(sourcesPath)) {
+            if (!hasSources) {
                 info("No files match transfer settings, scan will use previously uploaded sources");
             }
 
             scanResultId = scanStartRetry.run(() -> {
-                setupProjectSettings(genericAstTask, policy);
-
-                if (StringUtils.isNotEmpty(sourcesPath)) {
+                if (hasSources) {
                     process(Stage.UPLOAD);
                     genericAstTask.upload(projectId, branchId, sourcesPath);
                 }
+
+                setupProjectSettings(genericAstTask, policy, hasSources);
 
                 process(Stage.ENQUEUED);
                 return genericAstTask.startScan(projectId, branchId, fullScanMode, scanLabel);
@@ -452,7 +455,8 @@ public abstract class GenericAstJob extends AbstractJob implements EventConsumer
 
     protected void setupProjectSettings(
             @NonNull final GenericAstTask genericAstTask,
-            final Policy[] policy) throws GenericException {
+            final Policy[] policy,
+            final boolean sourcesUploaded) throws GenericException {
         if (StringUtils.isEmpty(jsonSettings)) {
             return;
         }
@@ -460,6 +464,22 @@ public abstract class GenericAstJob extends AbstractJob implements EventConsumer
         ObjectNode settings = call(
                 () -> BaseJsonHelper.createObjectMapper().readValue(jsonSettings, ObjectNode.class),
                 "JSON settings read failed");
+
+        JsonNode languages = settings.path("ProgrammingLanguages");
+        if (languages.isArray() && languages.isEmpty()) {
+            if (sourcesUploaded) {
+                genericAstTask.updateProjectLanguages(projectId);
+            }
+
+            List<String> detectedLanguages = genericAstTask.getProjectLanguages(projectId);
+            if (detectedLanguages.isEmpty()) {
+                throw GenericException.raise("PT AI project languages could not be detected",
+                        new IllegalArgumentException("Specify ProgrammingLanguages in the JSON scan settings"));
+            }
+
+            ArrayNode programmingLanguages = settings.putArray("ProgrammingLanguages");
+            detectedLanguages.forEach(programmingLanguages::add);
+        }
 
         settings.remove("UseSecurityPolicies");
         genericAstTask.setProjectSettings(projectId, settings.toString());

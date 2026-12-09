@@ -73,6 +73,24 @@ public class GenericAstTask extends AbstractTaskImpl {
         client.updateSources(projectId, branchId, sourcesPath, null);
     }
 
+    public void updateProjectLanguages(@NonNull final UUID projectId) throws GenericException {
+        client.updateProjectLanguages(projectId);
+    }
+
+    @NonNull
+    public List<String> getProjectLanguages(@NonNull final UUID projectId) throws GenericException {
+        AictlEnvironment environment = client.getEnvironment();
+        String path = String.join(environment.separator(), environment.scratchDir(),
+                "project-languages-" + UUID.randomUUID() + ".aiproj");
+
+        try {
+            client.getProjectAiproj(projectId, path);
+            return AictlAiproj.checkFile(environment, path).getLanguages();
+        } finally {
+            environment.delete(path);
+        }
+    }
+
     public void setProjectSettings(
             @NonNull final UUID projectId,
             @NonNull final String jsonSettings) throws GenericException {

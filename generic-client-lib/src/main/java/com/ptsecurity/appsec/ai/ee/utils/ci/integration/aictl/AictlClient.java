@@ -132,6 +132,18 @@ public class AictlClient {
                 command("set", "project", "settings", "-p", projectId.toString(), "-f", aiprojPath));
     }
 
+    public void updateProjectLanguages(@NonNull final UUID projectId) throws GenericException {
+        checked("PT AI project languages update failed",
+                command("update", "project", "languages", "-p", projectId.toString()));
+    }
+
+    public void getProjectAiproj(
+            @NonNull final UUID projectId,
+            @NonNull final String outputPath) throws GenericException {
+        checked("PT AI project settings read failed",
+                command("get", "project", "aiproj", "-p", projectId.toString(), "-o", outputPath));
+    }
+
     public void setProjectPolicies(
             @NonNull final UUID projectId,
             @NonNull final String policyPath) throws GenericException {
