@@ -122,7 +122,7 @@ public class GenericAstJobPolicyTest {
         RecordingAstTask task = task(null);
         GenericAstJob job = sourcesJob("{\"Version\":\"1.11\",\"UseSecurityPolicies\":false}", RULES);
 
-        job.setupProjectSettings(task, JsonPolicyHelper.verify(RULES));
+        job.setupProjectSettings(task, JsonPolicyHelper.verify(RULES), false);
 
         assertEquals(2, task.calls.size(), task.calls.toString());
         assertEquals("settings " + PROJECT_ID + " {\"Version\":\"1.11\"}", task.calls.get(0));
@@ -138,7 +138,7 @@ public class GenericAstJobPolicyTest {
         RecordingAstTask task = task(null);
         GenericAstJob job = sourcesJob("{\"Version\":\"1.11\",\"UseSecurityPolicies\":true}", "[]");
 
-        job.setupProjectSettings(task, JsonPolicyHelper.verify("[]"));
+        job.setupProjectSettings(task, JsonPolicyHelper.verify("[]"), false);
 
         assertEquals(2, task.calls.size(), task.calls.toString());
         assertEquals("settings " + PROJECT_ID + " {\"Version\":\"1.11\"}", task.calls.get(0));
@@ -155,7 +155,7 @@ public class GenericAstJobPolicyTest {
         String settings = "{\"Version\":\"1.11\",\"UseSecurityPolicies\":" + enabled + "}";
         GenericAstJob job = sourcesJob(settings, null);
 
-        job.setupProjectSettings(task, null);
+        job.setupProjectSettings(task, null, false);
 
         assertEquals(1, task.calls.size(), task.calls.toString());
         assertEquals("settings " + PROJECT_ID + " {\"Version\":\"1.11\"}", task.calls.get(0));
