@@ -25,6 +25,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.text.DecimalFormat;
@@ -65,7 +66,7 @@ public class FileCollector {
     public void collect(@NonNull final File dir, @NonNull final File zip) throws GenericException {
         List<Entry> fileEntries = collectFiles(dir);
         call(
-                () -> packCollectedFiles(zip, fileEntries),
+                () -> packCollectedFiles(zip, sourceRoot(dir), fileEntries),
                 "Collected files pack error");
     }
 
@@ -99,7 +100,7 @@ public class FileCollector {
             List<Entry> fileEntries = collector.collectFiles(dir);
             if (fileEntries.isEmpty())
                 throw new IllegalArgumentException("No files are match defined transfer settings");
-            collector.packCollectedFiles(zip, fileEntries);
+            collector.packCollectedFiles(zip, sourceRoot(dir), fileEntries);
             owner.info("Zipped sources size is %s (%d bytes)", bytesToString(zip.length()), zip.length());
             return zip;
         }, "File collect failed");
@@ -122,7 +123,7 @@ public class FileCollector {
                 throw new IllegalArgumentException("No files are match defined transfer settings");
             }
 
-            long size = collector.copyCollectedFiles(target, fileEntries);
+            long size = collector.copyCollectedFiles(target, sourceRoot(dir), fileEntries);
             owner.info("Staged sources size is %s (%d bytes)", bytesToString(size), size);
             return target;
         }, "File collect failed");
@@ -142,7 +143,30 @@ public class FileCollector {
         owner.info("Folder to collect files from is %s", dir.getAbsolutePath());
     }
 
-    private long copyCollectedFiles(@NonNull final File target, final List<Entry> files) throws IOException {
+    private static Path sourceFolder(final File dir) {
+        File absolute = dir.getAbsoluteFile();
+        return (absolute.isDirectory() ? absolute : absolute.getParentFile()).toPath();
+    }
+
+    private static Path sourceRoot(final File dir) throws IOException {
+        return sourceFolder(dir).toRealPath();
+    }
+
+    private Path resolveSource(final Path file, final Path root) {
+        try {
+            Path source = file.toRealPath();
+            if (source.startsWith(root)) {
+                return source;
+            }
+        } catch (IOException e) {
+            verbose("Skip %s as its source cannot be resolved", file);
+            return null;
+        }
+        verbose("Skip %s as its source is outside the checkout", file);
+        return null;
+    }
+
+    private long copyCollectedFiles(@NonNull final File target, final Path sourceRoot, final List<Entry> files) throws IOException {
         Path root = target.toPath().toAbsolutePath().normalize();
         Files.createDirectories(root);
         long total = 0;
@@ -158,13 +182,15 @@ public class FileCollector {
                 continue;
             }
 
-            if (Files.isSymbolicLink(entry.path) && !Files.readSymbolicLink(entry.path).toFile().exists()) {
-                verbose("Skip %s as there's no target file exist", entry.path);
+            Path source = resolveSource(entry.path, sourceRoot);
+            if (source == null) {
                 continue;
             }
-
-            if (Files.isDirectory(entry.path)) {
+            if (Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)) {
                 Files.createDirectories(destination);
+                continue;
+            }
+            if (!Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) {
                 continue;
             }
 
@@ -175,9 +201,13 @@ public class FileCollector {
 
             try {
                 Files.deleteIfExists(destination);
-                Files.createLink(destination, entry.path);
+                Files.createLink(destination, source);
             } catch (IOException | UnsupportedOperationException e) {
-                Files.copy(entry.path, destination, StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(source, destination, StandardCopyOption.REPLACE_EXISTING, LinkOption.NOFOLLOW_LINKS);
+            }
+            if (!Files.isRegularFile(destination, LinkOption.NOFOLLOW_LINKS)) {
+                Files.deleteIfExists(destination);
+                continue;
             }
 
             total += Files.size(destination);
@@ -252,45 +282,58 @@ public class FileCollector {
                     fileSet.createExclude().setName(pattern);
                     verbose("Exclude pattern = %s", pattern);
                 }
-            fileSet.setDefaultexcludes(transfer.isUseDefaultExcludes());
-            String[] dirs = fileSet.getDirectoryScanner().getIncludedDirectories();
-            String[] files = fileSet.getDirectoryScanner().getIncludedFiles();
-            verboseCollectionDetails(files, "Included files");
-            verboseCollectionDetails(getScannedDirs(fileSet.getDirectoryScanner()), "Scanned dirs");
-            verboseCollectionDetails(fileSet.getDirectoryScanner().getNotIncludedFiles(), "Not included files");
-            verboseCollectionDetails(fileSet.getDirectoryScanner().getDeselectedFiles(), "Deselected files");
-            verboseCollectionDetails(fileSet.getDirectoryScanner().getExcludedFiles(), "Excluded files");
-            // files is an array of this.srcDir - relative paths to files
-            Path parentFolder = dir.isDirectory() ? dir.toPath() : dir.getParentFile().toPath();
-            for (int i = 0 ; i < 2 ; i++) {
-                // Add all the folders then files
-                String[] items = 0 == i ? dirs : files;
-                for (String item : items) {
-                    // Normalize relative path
-                    Path itemPath = parentFolder.resolve(item);
-                    String relativePath = itemPath.toUri().normalize().getPath();
-                    relativePath = StringUtils.removeStart(relativePath, parentFolder.toUri().normalize().getPath());
-                    String entryName;
-                    if (transfer.isFlatten()) {
-                        if (0 == i) continue;
-                        entryName = itemPath.getFileName().toString();
-                    } else if (relativePath.equals(removePrefix)) {
-                        continue;
-                    } else {
-                        if (!relativePath.startsWith(removePrefix))
-                            throw GenericException.raise("File collect failed", new IllegalArgumentException(String.format("File's %s does not starts with prefix %s", item, removePrefix)));
-                        entryName = StringUtils.removeStart(relativePath, removePrefix);
-                    }
-                    if (entryName.startsWith("/")) {
-                        entryName = entryName.substring(1);
-                    }
 
-                    verbose("File %s will be added as %s", itemPath.toString(), entryName);
-                    res.add(new Entry(itemPath, entryName));
+            fileSet.setDefaultexcludes(transfer.isUseDefaultExcludes());
+            fileSet.setFollowSymlinks(false);
+            DirectoryScanner scanner = fileSet.getDirectoryScanner();
+            String[] dirs = scanner.getIncludedDirectories();
+            String[] files = scanner.getIncludedFiles();
+            verboseCollectionDetails(files, "Included files");
+            verboseCollectionDetails(getScannedDirs(scanner), "Scanned dirs");
+            verboseCollectionDetails(scanner.getNotIncludedFiles(), "Not included files");
+            verboseCollectionDetails(scanner.getDeselectedFiles(), "Deselected files");
+            verboseCollectionDetails(scanner.getExcludedFiles(), "Excluded files");
+            Path parentFolder = sourceFolder(dir);
+            for (String item : dirs) {
+                addEntry(res, transfer, parentFolder, removePrefix, parentFolder.resolve(item), true);
+            }
+
+            for (String item : files) {
+                addEntry(res, transfer, parentFolder, removePrefix, parentFolder.resolve(item), false);
+            }
+
+            Path root = call(() -> sourceRoot(dir), "File collect failed");
+            for (String item : scanner.getNotFollowedSymlinks()) {
+                Path link = parentFolder.resolve(item);
+                Path source = resolveSource(link, root);
+                if (source != null && Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) {
+                    addEntry(res, transfer, parentFolder, removePrefix, link, false);
                 }
             }
         }
         return res;
+    }
+
+    private void addEntry(final List<Entry> entries, final Transfer transfer, final Path parentFolder,
+                          final String removePrefix, final Path itemPath, final boolean directory) throws GenericException {
+        String relativePath = itemPath.toUri().normalize().getPath();
+        relativePath = StringUtils.removeStart(relativePath, parentFolder.toUri().normalize().getPath());
+        String entryName;
+        if (transfer.isFlatten()) {
+            if (directory) return;
+            entryName = itemPath.getFileName().toString();
+        } else if (relativePath.equals(removePrefix)) {
+            return;
+        } else {
+            if (!relativePath.startsWith(removePrefix)) {
+                throw GenericException.raise("File collect failed", new IllegalArgumentException(
+                        String.format("File's %s does not starts with prefix %s", relativePath, removePrefix)));
+            }
+            entryName = StringUtils.removeStart(relativePath, removePrefix);
+        }
+        entryName = StringUtils.removeStart(entryName, "/");
+        verbose("File %s will be added as %s", itemPath, entryName);
+        entries.add(new Entry(itemPath, entryName));
     }
 
     /*
@@ -304,7 +347,7 @@ public class FileCollector {
     ZipParameter.setFileNameInZip, but there's no way to pass array of ZipParameters into createSplitZipFile
     method.
      */
-    private void packCollectedFiles(@NonNull final File zip, final List<Entry> files) throws IOException, ArchiveException {
+    private void packCollectedFiles(@NonNull final File zip, final Path sourceRoot, final List<Entry> files) throws IOException, ArchiveException {
         verbose("Pack collected files to %s", zip.getAbsolutePath());
         File destDir = zip.getParentFile();
 
@@ -318,21 +361,22 @@ public class FileCollector {
 
         for (Entry entry : files) {
             verbose("Add %s file as %s to zip stream", entry.path, entry.entryName);
-            // Check if this is symlink with missing destination
-            if (Files.isSymbolicLink(entry.path)) {
-                verbose("%s is a symbolic link, let's check if its destination exist", entry.path);
-                if (!Files.readSymbolicLink(entry.path).toFile().exists()) {
-                    verbose("Skip %s as there's no target file exist", entry.path);
-                    continue;
-                }
+            Path source = resolveSource(entry.path, sourceRoot);
+            if (source == null) {
+                continue;
+            }
+
+            boolean directory = Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS);
+            if (!directory && !Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) {
+                continue;
             }
 
             as.putArchiveEntry(new ZipArchiveEntry(entry.entryName));
-            if (!Files.isDirectory(entry.path)) {
-                BufferedInputStream is = new BufferedInputStream(Files.newInputStream(entry.path.toFile().toPath()));
-                int size = IOUtils.copy(is, as);
-                verbose("%s zipped", bytesToString(size));
-                is.close();
+            if (!directory) {
+                try (BufferedInputStream is = new BufferedInputStream(Files.newInputStream(source, LinkOption.NOFOLLOW_LINKS))) {
+                    int size = IOUtils.copy(is, as);
+                    verbose("%s zipped", bytesToString(size));
+                }
             }
             as.closeArchiveEntry();
             verbose("File %s added as %s", entry.path, entry.entryName);

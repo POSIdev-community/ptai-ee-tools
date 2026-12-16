@@ -2,7 +2,6 @@ package com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity;
 
 import com.ptsecurity.appsec.ai.ee.scan.reports.Reports;
 import com.ptsecurity.appsec.ai.ee.scan.sources.Transfer;
-import com.ptsecurity.appsec.ai.ee.utils.ci.integration.jobs.AbstractJob;
 import lombok.NonNull;
 import lombok.SneakyThrows;
 
@@ -14,16 +13,18 @@ import static com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.C
  * Default parameter values that are used in plugin settings
  */
 public class Defaults {
+    public static final String ALLOWED_SERVER_URLS = EMPTY;
+    public static final String ADMIN_INSECURE = FALSE;
 
     /**
      * See {@link Params#URL}
      */
-    public static final String URL = AbstractJob.DEFAULT_PTAI_URL;
+    public static final String URL = EMPTY;
 
     /**
      * See {@link Params#TOKEN}
      */
-    public static final String TOKEN = "P@ssw0rd";
+    public static final String TOKEN = EMPTY;
 
     /**
      * See {@link Params#CERTIFICATES}
@@ -33,7 +34,7 @@ public class Defaults {
     /**
      * See {@link Params#INSECURE}
      */
-    public static final String INSECURE = TRUE;
+    public static final String INSECURE = FALSE;
 
     /**
      * See {@link Params#SERVER_SETTINGS} and {@link Constants#SERVER_SETTINGS_GLOBAL}

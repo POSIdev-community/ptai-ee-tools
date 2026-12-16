@@ -1,25 +1,28 @@
 package com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.admin;
 
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.jobs.AbstractJob;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Defaults;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.utils.ServerUrlAllowlist;
 import jetbrains.buildServer.serverSide.ServerPaths;
 import jetbrains.buildServer.serverSide.crypt.EncryptUtil;
 import jetbrains.buildServer.util.PropertiesUtil;
 import jetbrains.buildServer.util.StringUtil;
-import lombok.Getter;
 import lombok.NonNull;
 
-import java.io.FileReader;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.io.InputStream;
+import java.nio.file.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Properties;
+import java.util.stream.Collectors;
 
+import static com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Constants.TRUE;
 import static com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Params.*;
 
 public class AstAdminSettings {
-    @Getter
-    private final Properties properties = new Properties();
+    private volatile Properties properties = new Properties();
 
     /**
      * Teamcity server paths. Constructor uses getConfigDir from that paths to
@@ -59,12 +62,14 @@ public class AstAdminSettings {
      * @throws IOException
      */
     private void initConfig(@NonNull final Path path) throws IOException {
-        this.properties.put(URL, Defaults.URL);
-        this.properties.put(TOKEN, scramble(Defaults.TOKEN));
-        this.properties.put(CERTIFICATES, Defaults.CERTIFICATES);
-        this.properties.put(INSECURE, Defaults.INSECURE);
+        Properties defaults = new Properties();
+        defaults.setProperty(URL, Defaults.URL);
+        defaults.setProperty(TOKEN, scramble(Defaults.TOKEN));
+        defaults.setProperty(CERTIFICATES, Defaults.CERTIFICATES);
+        defaults.setProperty(ADMIN_INSECURE, Defaults.ADMIN_INSECURE);
+        defaults.setProperty(ALLOWED_SERVER_URLS, Defaults.ALLOWED_SERVER_URLS);
         getConfigFile().toFile().getParentFile().mkdirs();
-        PropertiesUtil.storeProperties(properties, path.toFile(), "PT AI EE");
+        PropertiesUtil.storeProperties(defaults, path.toFile(), "PT AI EE");
     }
 
     private void loadConfig() throws IOException {
@@ -73,26 +78,64 @@ public class AstAdminSettings {
     }
 
     private void loadConfig(@NonNull final Path path) throws IOException {
-        try (FileReader reader = new FileReader(path.toFile())) {
-            this.properties.load(reader);
-            String pass = this.properties.getProperty(TOKEN, "");
-            this.properties.setProperty(TOKEN, unscramble(pass));
+        Properties loaded = new Properties();
+        try (InputStream stream = Files.newInputStream(path)) {
+            loaded.load(stream);
+        }
+        loaded.setProperty(TOKEN, unscramble(loaded.getProperty(TOKEN, "")));
+        if (AbstractJob.DEFAULT_PTAI_URL.equals(loaded.getProperty(URL))
+                && "P@ssw0rd".equals(loaded.getProperty(TOKEN))
+                && StringUtil.isEmpty(loaded.getProperty(CERTIFICATES))
+                && TRUE.equals(loaded.getProperty(INSECURE))) {
+            loaded.setProperty(URL, Defaults.URL);
+            loaded.setProperty(TOKEN, Defaults.TOKEN);
+        }
+        // Older versions saved the legacy TLS flag as enabled by default.
+        loaded.putIfAbsent(ADMIN_INSECURE, Defaults.ADMIN_INSECURE);
+        properties = loaded;
+    }
+
+    public synchronized void saveConfig(final Map<String, String> values) throws IOException {
+        Properties updated = getProperties();
+        values.forEach((key, value) -> updated.setProperty(key, StringUtil.emptyIfNull(value)));
+        Properties persisted = (Properties) updated.clone();
+        persisted.setProperty(TOKEN, scramble(updated.getProperty(TOKEN, "")));
+
+        Path config = getConfigFile();
+        Path temp = Files.createTempFile(config.getParent(), "ptai-plugin-", ".properties");
+        try {
+            PropertiesUtil.storeProperties(persisted, temp.toFile(), "PT AI");
+            try {
+                Files.move(temp, config, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temp, config, StandardCopyOption.REPLACE_EXISTING);
+            }
+            properties = updated;
+        } finally {
+            Files.deleteIfExists(temp);
         }
     }
 
-    public void saveConfig() throws IOException {
-        String pass = this.properties.getProperty(TOKEN, "");
-        this.properties.setProperty(TOKEN, scramble(pass));
-        PropertiesUtil.storeProperties(properties, getConfigFile().toFile(), "PT AI");
-        this.properties.setProperty(TOKEN, pass);
-    }
-
     public String getValue(String key) {
-        return properties.getOrDefault(key, "").toString();
+        return properties.getProperty(key, "");
     }
 
-    public void setValue(String key, String value) {
-        properties.put(key, StringUtil.emptyIfNull(value));
+    public Properties getProperties() {
+        return (Properties) properties.clone();
+    }
+
+    public static List<String> getAllowedServerUrls(final Properties settings) {
+        List<String> urls = new ArrayList<>(ServerUrlAllowlist.parse(settings.getProperty(ALLOWED_SERVER_URLS)));
+        String globalUrl = settings.getProperty(URL);
+        if (ServerUrlAllowlist.isValid(globalUrl)) {
+            urls.add(globalUrl.trim());
+        }
+
+        return urls.stream().filter(ServerUrlAllowlist::isValid).distinct().collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    public static boolean isServerUrlAllowed(final Properties settings, final String url) {
+        return ServerUrlAllowlist.contains(getAllowedServerUrls(settings), url);
     }
 
     private String scramble(String value) {

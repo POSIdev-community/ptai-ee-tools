@@ -9,7 +9,8 @@ import com.ptsecurity.appsec.ai.ee.utils.ci.integration.utils.FileCollector;
 public class Hints {
     public static final String RUNNER = "PT AI AST scan";
 
-    public static final String URL = Resources.i18n_ast_settings_server_url_hint();
+    public static final String ALLOWED_SERVER_URLS = Resources.i18n_ast_settings_server_allowed_urls_hint();
+    public static final String ADMIN_INSECURE = Resources.i18n_ast_settings_server_admin_insecure_hint();
     public static final String TOKEN = Resources.i18n_ast_settings_server_token_hint();
     public static final String CERTIFICATES = Resources.i18n_ast_settings_server_ca_pem_hint();
     public static final String INSECURE = Resources.i18n_ast_settings_server_insecure_hint();

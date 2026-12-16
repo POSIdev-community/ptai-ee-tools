@@ -5,6 +5,7 @@ import com.ptsecurity.appsec.ai.ee.scan.reports.Reports.RawData;
 import com.ptsecurity.appsec.ai.ee.scan.sources.SourceSyntax;
 import com.ptsecurity.appsec.ai.ee.scan.sources.Transfer;
 import com.ptsecurity.appsec.ai.ee.scan.sources.Transfers;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.Resources;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.domain.ConnectionSettings;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.domain.TokenCredentials;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.jobs.AbstractJob;
@@ -17,6 +18,7 @@ import com.ptsecurity.appsec.ai.ee.utils.ci.integration.jobs.subjobs.state.FailI
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.jobs.subjobs.state.FailIfAstUnstable;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Params;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.ReportsHelper;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.utils.ServerUrlAllowlist;
 import com.ptsecurity.misc.tools.helpers.BaseJsonHelper;
 import jetbrains.buildServer.RunBuildException;
 import jetbrains.buildServer.agent.AgentRunningBuild;
@@ -71,7 +73,11 @@ public class AstBuildProcess implements BuildProcess, Callable<BuildFinishedStat
 
     private AbstractJob.JobExecutionResult ast() {
         Map<String, String> params = buildRunnerContext.getRunnerParameters();
-        Map<String, String> globals = agentRunningBuild.getSharedConfigParameters();
+        String serverUrl = params.get(Params.URL);
+        if (!ServerUrlAllowlist.isValid(serverUrl)) {
+            agentRunningBuild.getBuildLogger().error(Resources.i18n_ast_settings_server_url_message_not_allowed());
+            return AbstractJob.JobExecutionResult.FAILED;
+        }
 
         boolean sbomScan = SCAN_TYPE_SBOM.equals(params.get(Params.SCAN_TYPE));
         boolean selectedScanSettingsUi = !sbomScan && AST_SETTINGS_UI.equals(params.get(Params.AST_SETTINGS));
@@ -112,10 +118,6 @@ public class AstBuildProcess implements BuildProcess, Callable<BuildFinishedStat
         transfer.setUseDefaultExcludes(TRUE.equalsIgnoreCase(params.get(Params.USE_DEFAULT_EXCLUDES)));
         Transfers transfers = new Transfers().addTransfer(transfer);
 
-        Map<String, String> activeConnectionParams = SERVER_SETTINGS_LOCAL.equals(params.get(Params.SERVER_SETTINGS))
-                ? params
-                : globals;
-
         String branchName = sbomScan ? null : getBranchName(params);
         String scanLabel =  params.get(Params.SCAN_LABEL);
 
@@ -132,10 +134,10 @@ public class AstBuildProcess implements BuildProcess, Callable<BuildFinishedStat
                 .jsonSettings(sbomScan || selectedScanSettingsUi ? null : settings)
                 .jsonPolicy(selectedScanSettingsUi ? null : policy)
                 .connectionSettings(ConnectionSettings.builder()
-                        .url(activeConnectionParams.get(Params.URL))
-                        .insecure(TRUE.equals(activeConnectionParams.get(Params.INSECURE)))
-                        .credentials(TokenCredentials.builder().token(activeConnectionParams.get(Params.TOKEN)).build())
-                        .caCertsPem(activeConnectionParams.get(Params.CERTIFICATES))
+                        .url(serverUrl)
+                        .insecure(TRUE.equals(params.get(Params.INSECURE)))
+                        .credentials(TokenCredentials.builder().token(params.get(Params.TOKEN)).build())
+                        .caCertsPem(params.get(Params.CERTIFICATES))
                         .build())
                 .fullScanMode(TRUE.equals(params.get(Params.FULL_SCAN_MODE)))
                 .retry(TRUE.equals(params.get(Params.RETRY)))
