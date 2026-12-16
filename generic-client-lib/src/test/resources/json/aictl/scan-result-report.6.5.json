@@ -1,0 +1,20 @@
+{
+  "scanInfo": {
+    "scanAgentVersion": "6.5.0.12345"
+  },
+  "statistic": {
+    "totalFileCount": 1,
+    "scannedFileCount": 1
+  },
+  "items": [
+    {
+      "id": "vulnerability-1",
+      "typeKey": "Vulnerability",
+      "type": { "value": "SQL Injection", "displayName": "SQL Injection" },
+      "level": { "value": "level-high" },
+      "language": "Perl",
+      "approvalState": "None",
+      "sourceFile": "src/example.pl"
+    }
+  ]
+}
