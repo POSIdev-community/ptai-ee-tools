@@ -298,3 +298,9 @@ options:
 + [Feature] Added scan statistics and trends to TeamCity, including vulnerability distributions and scan duration history
 + [Fix] Fixed compatibility with Jenkins 2.579+
 + [Fix] Fixed minor bugs
+### 20261216
++ [Feature] Added support for PT AI v.6.5.0
++ [Feature] Added support for scanning Perl
++ [Feature] Jenkins and TeamCity now let you choose between gitignore and Ant patterns
++ [Feature] Jenkins and TeamCity now allow connections only to PT AI servers listed in global configurations or under **Allowed PT AI server URLs**. Administrators must add any URLs used only in build steps to this list
++ [Fix] Fixed several vulnerabilities
