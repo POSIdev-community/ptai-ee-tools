@@ -13,7 +13,6 @@
 .ptai-source-sets > .repeated-container > .repeated-chunk > .repeated-chunk__header:empty,
 .ptai-source-sets > .repeated-container > .repeated-chunk.only .ptai-transfer-delete,
 .ptai-source-scope[data-source-syntax="GITIGNORE"] .ptai-ant-source-setting,
-.ptai-source-scope[data-source-syntax="GITIGNORE"] .ptai-source-sets .repeatable-add,
-.ptai-source-scope[data-source-syntax="GITIGNORE"] .ptai-source-sets > .repeated-container > .repeated-chunk:not(.to-be-removed) ~ .repeated-chunk {
+.ptai-source-scope[data-source-syntax="ANT"] .ptai-gitignore-source-setting {
     display: none !important;
 }

@@ -122,6 +122,31 @@ public class Plugin extends Builder implements SimpleBuildStep {
             this.transfers = transfers;
     }
 
+    private Transfer gitignoreTransfer;
+
+    @DataBoundSetter
+    public void setGitignoreTransfer(final Transfer gitignoreTransfer) {
+        this.gitignoreTransfer = gitignoreTransfer;
+    }
+
+    public Transfer getGitignoreTransfer() {
+        if (gitignoreTransfer == null && SourceSyntax.fromString(sourceSyntax) == SourceSyntax.GITIGNORE
+                && transfers != null && !transfers.isEmpty()) {
+            Transfer first = transfers.get(0);
+            return new Transfer(first.getIncludes(), first.getExcludes(), Transfer.DEFAULT_REMOVE_PREFIX,
+                    Transfer.DEFAULT_FLATTEN, first.isUseDefaultExcludes(), first.getPatternSeparator());
+        }
+
+        return gitignoreTransfer != null ? gitignoreTransfer : new Transfer();
+    }
+
+    List<Transfer> activeTransfers() {
+        if (SourceSyntax.fromString(sourceSyntax) == SourceSyntax.GITIGNORE) {
+            return Collections.singletonList(getGitignoreTransfer());
+        }
+        return transfers;
+    }
+
     public static final String SCAN_TYPE_STANDARD = "STANDARD";
     public static final String SCAN_TYPE_SBOM = "SBOM";
 
@@ -334,7 +359,7 @@ public class Plugin extends Builder implements SimpleBuildStep {
                 .launcher(launcher)
                 .listener(listener)
                 .buildInfo(buildInfo)
-                .transfers(transfers)
+                .transfers(activeTransfers())
                 .sourceSyntax(SourceSyntax.fromString(sourceSyntax))
                 .fullScanMode(fullScanMode)
                 .retry(retry)

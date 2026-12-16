@@ -97,10 +97,11 @@ public class AstRunType extends RunType {
         }
 
         StringBuilder result = new StringBuilder();
-        String includes = parameters.getOrDefault(Params.INCLUDES, "");
+        SourceFields fields = SourceFields.saved(parameters);
+        String includes = parameters.getOrDefault(fields.getIncludes(), "");
         if (StringUtils.isNotEmpty(includes))
             result.append("Files to scan: ").append(includes);
-        String excludes = parameters.getOrDefault(Params.EXCLUDES, "");
+        String excludes = parameters.getOrDefault(fields.getExcludes(), "");
         if (StringUtils.isNotEmpty(excludes))
             result.append(" except: ").append(excludes);
         return result.toString();

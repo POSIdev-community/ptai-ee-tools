@@ -58,8 +58,11 @@ div(class: 'ptai-scan-type-block',
 
         div(class: 'dropdownList-container tr') {
             f.entry(title: _('transfers')) {
+                div(class: 'ptai-gitignore-source-setting') {
+                    f.property(field: 'gitignoreTransfer')
+                }
                 set('descriptor', pluginDescriptor.transferDescriptor)
-                div(class: 'ptai-source-sets') {
+                div(class: 'ptai-source-sets ptai-ant-source-setting') {
                     f.repeatable(
                             var: 'instance',
                             items: pluginInstance?.transfers,
@@ -68,7 +71,7 @@ div(class: 'ptai-scan-type-block',
                             add: _('transferAdd')) {
                         div {
                             st.include(page: 'config.groovy', class: descriptor?.clazz)
-                            div(class: 'ptai-ant-source-setting ptai-transfer-delete', align: 'right') {
+                            div(class: 'ptai-transfer-delete', align: 'right') {
                                 f.repeatableDeleteButton(value: _('transferDelete'))
                             }
                         }

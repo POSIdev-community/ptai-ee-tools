@@ -65,11 +65,12 @@
 
 <c:if test="${not SBOM_SCAN}">
     <div class="parameter">Scan scope:</div>
+    <c:set var="fields" value="<%=SourceFields.saved(propertiesBean.getProperties())%>"/>
     <c:set var="antSourceSyntax" value="${propertiesBean.properties[SOURCE_SYNTAX] != SOURCE_SYNTAX_GITIGNORE}"/>
 
     <div class="nestedParameter">
         ${LABEL_INCLUDES}:
-        <props:displayValue name="${INCLUDES}" emptyValue=""/>
+        <props:displayValue name="${fields.includes}" emptyValue=""/>
         <div>
             ${LABEL_SOURCE_SYNTAX}:
             ${antSourceSyntax ? LABEL_SOURCE_SYNTAX_ANT : LABEL_SOURCE_SYNTAX_GITIGNORE}
@@ -78,17 +79,17 @@
 
     <div class="nestedParameter">
         ${LABEL_EXCLUDES}:
-        <props:displayValue name="${EXCLUDES}" emptyValue=""/>
+        <props:displayValue name="${fields.excludes}" emptyValue=""/>
     </div>
 
     <div class="nestedParameter">
         ${LABEL_PATTERN_SEPARATOR}:
-        <props:displayValue name="${PATTERN_SEPARATOR}" emptyValue=""/>
+        <props:displayValue name="${fields.patternSeparator}" emptyValue=""/>
     </div>
 
     <div class="nestedParameter">
         ${LABEL_USE_DEFAULT_EXCLUDES}:
-        <props:displayValue name="${USE_DEFAULT_EXCLUDES}" emptyValue="false"/>
+        <props:displayValue name="${fields.useDefaultExcludes}" emptyValue="false"/>
     </div>
 
     <c:if test="${antSourceSyntax}">

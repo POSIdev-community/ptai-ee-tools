@@ -270,6 +270,14 @@ PtaiTaskSettingsForm = OO.extend(PtaiAbstractSettingsForm, {
                 this.handle("ptaiPatternSeparator", elem);
             },
 
+            onPtaiGitignoreIncludesError: function (elem) {
+                this.handle("ptaiGitignoreIncludes", elem);
+            },
+
+            onPtaiGitignorePatternSeparatorError: function (elem) {
+                this.handle("ptaiGitignorePatternSeparator", elem);
+            },
+
             onPtaiReportingReportFileError: function (elem) {
                 this.handle("ptaiReportingReportFile", elem);
             },

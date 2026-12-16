@@ -3,6 +3,7 @@ package com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.runner;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Constants;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Defaults;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Params;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.SourceFields;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.admin.AstAdminSettings;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.service.AstSettingsService;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.service.PropertiesBean;
@@ -85,6 +86,7 @@ public class AstEditRunTypeControllerExtension implements EditRunTypeControllerE
         if (!AST_MODE_ASYNC.equals(properties.get(AST_MODE)) && !AST_MODE_SYNC.equals(properties.get(AST_MODE)))
             properties.put(AST_MODE, Defaults.AST_MODE);
 
+        SourceFields.prepareForEdit(properties);
         if (StringUtils.isBlank(properties.get(SOURCE_SYNTAX))) {
             properties.put(SOURCE_SYNTAX, runner.isNewRunner() ? SOURCE_SYNTAX_GITIGNORE : SOURCE_SYNTAX_ANT);
         }

@@ -227,7 +227,6 @@
 <c:set var="LABEL_VERBOSE" value="<%=Labels.VERBOSE%>"/>
 <c:set var="HINT_VERBOSE" value="<%=Hints.VERBOSE%>"/>
 
-<c:set var="INCLUDES" value="<%=Params.INCLUDES%>"/>
 <c:set var="LABEL_INCLUDES" value="<%=Labels.INCLUDES%>"/>
 <c:set var="HINT_INCLUDES" value="<%=Hints.INCLUDES%>"/>
 
@@ -243,15 +242,12 @@
 <c:set var="LABEL_REMOVE_PREFIX" value="<%=Labels.REMOVE_PREFIX%>"/>
 <c:set var="HINT_REMOVE_PREFIX" value="<%=Hints.REMOVE_PREFIX%>"/>
 
-<c:set var="EXCLUDES" value="<%=Params.EXCLUDES%>"/>
 <c:set var="LABEL_EXCLUDES" value="<%=Labels.EXCLUDES%>"/>
 <c:set var="HINT_EXCLUDES" value="<%=Hints.EXCLUDES%>"/>
 
-<c:set var="PATTERN_SEPARATOR" value="<%=Params.PATTERN_SEPARATOR%>"/>
 <c:set var="LABEL_PATTERN_SEPARATOR" value="<%=Labels.PATTERN_SEPARATOR%>"/>
 <c:set var="HINT_PATTERN_SEPARATOR" value="<%=Hints.PATTERN_SEPARATOR%>"/>
 
-<c:set var="USE_DEFAULT_EXCLUDES" value="<%=Params.USE_DEFAULT_EXCLUDES%>"/>
 <c:set var="LABEL_USE_DEFAULT_EXCLUDES" value="<%=Labels.USE_DEFAULT_EXCLUDES%>"/>
 <c:set var="HINT_USE_DEFAULT_EXCLUDES" value="<%=Hints.USE_DEFAULT_EXCLUDES%>"/>
 

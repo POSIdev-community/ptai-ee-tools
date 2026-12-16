@@ -3,7 +3,6 @@ package com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.agent;
 import com.ptsecurity.appsec.ai.ee.scan.reports.Reports;
 import com.ptsecurity.appsec.ai.ee.scan.reports.Reports.RawData;
 import com.ptsecurity.appsec.ai.ee.scan.sources.SourceSyntax;
-import com.ptsecurity.appsec.ai.ee.scan.sources.Transfer;
 import com.ptsecurity.appsec.ai.ee.scan.sources.Transfers;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.Resources;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.domain.ConnectionSettings;
@@ -18,6 +17,7 @@ import com.ptsecurity.appsec.ai.ee.utils.ci.integration.jobs.subjobs.state.FailI
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.jobs.subjobs.state.FailIfAstUnstable;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Params;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.ReportsHelper;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.SourceFields;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.utils.ServerUrlAllowlist;
 import com.ptsecurity.misc.tools.helpers.BaseJsonHelper;
 import jetbrains.buildServer.RunBuildException;
@@ -105,18 +105,7 @@ public class AstBuildProcess implements BuildProcess, Callable<BuildFinishedStat
             reports = ReportsHelper.convert(params);
         }
 
-        Transfer transfer = new Transfer();
-        if (StringUtils.isNotEmpty(params.get(Params.INCLUDES)))
-            transfer.setIncludes(params.get(Params.INCLUDES));
-        if (StringUtils.isNotEmpty(params.get(Params.EXCLUDES)))
-            transfer.setExcludes(params.get(Params.EXCLUDES));
-        if (StringUtils.isNotEmpty(params.get(Params.PATTERN_SEPARATOR)))
-            transfer.setPatternSeparator(params.get(Params.PATTERN_SEPARATOR));
-        if (StringUtils.isNotEmpty(params.get(Params.REMOVE_PREFIX)))
-            transfer.setRemovePrefix(params.get(Params.REMOVE_PREFIX));
-        transfer.setFlatten(TRUE.equalsIgnoreCase(params.get(Params.FLATTEN)));
-        transfer.setUseDefaultExcludes(TRUE.equalsIgnoreCase(params.get(Params.USE_DEFAULT_EXCLUDES)));
-        Transfers transfers = new Transfers().addTransfer(transfer);
+        Transfers transfers = new Transfers().addTransfer(SourceFields.transfer(params));
 
         String branchName = sbomScan ? null : getBranchName(params);
         String scanLabel =  params.get(Params.SCAN_LABEL);

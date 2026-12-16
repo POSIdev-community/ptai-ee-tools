@@ -10,6 +10,7 @@ import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.Factory;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.domain.ConnectionSettings;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.domain.TokenCredentials;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.jobs.ScanStartRetry;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.SourceFields;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.admin.AstAdminSettings;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.aictl.ServerEnvironment;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.tasks.CheckServerTask;
@@ -153,8 +154,10 @@ public class AstSettingsService {
             res.fill(PROJECT_NAME, request);
         res.fill(FAIL_IF_FAILED, request).fill(FAIL_IF_UNSTABLE, request)
                 .fill(FULL_SCAN_MODE, request).fill(VERBOSE, request)
-                .fill(INCLUDES, request).fill(REMOVE_PREFIX, request).fill(EXCLUDES, request)
-                .fill(PATTERN_SEPARATOR, request).fill(USE_DEFAULT_EXCLUDES, request).fill(FLATTEN, request);
+                .fill(SOURCE_SYNTAX, request).fill(REMOVE_PREFIX, request).fill(FLATTEN, request);
+        SourceFields fields = SourceFields.selected(res.get(SOURCE_SYNTAX));
+        res.fill(fields.getIncludes(), request).fill(fields.getExcludes(), request)
+                .fill(fields.getPatternSeparator(), request).fill(fields.getUseDefaultExcludes(), request);
         res.fill(REPORTING_REPORT, request)
                 .fill(REPORTING_REPORT_FILE, request)
                 .fill(REPORTING_REPORT_TEMPLATE, request)
@@ -286,17 +289,18 @@ public class AstSettingsService {
         if (!sbomScan) {
             validateBranchSettings(bean, results);
 
-            if (bean.empty(INCLUDES)) {
-                results.add(INCLUDES, MESSAGE_INCLUDES_EMPTY);
+            SourceFields fields = SourceFields.selected(bean.get(SOURCE_SYNTAX));
+            if (bean.empty(fields.getIncludes())) {
+                results.add(fields.getIncludes(), MESSAGE_INCLUDES_EMPTY);
             }
-            if (bean.empty(PATTERN_SEPARATOR)) {
-                results.add(PATTERN_SEPARATOR, MESSAGE_PATTERN_SEPARATOR_EMPTY);
+            if (bean.empty(fields.getPatternSeparator())) {
+                results.add(fields.getPatternSeparator(), MESSAGE_PATTERN_SEPARATOR_EMPTY);
             }
             else {
                 try {
-                    Pattern.compile(bean.get(PATTERN_SEPARATOR));
+                    Pattern.compile(bean.get(fields.getPatternSeparator()));
                 } catch (PatternSyntaxException e) {
-                    results.add(PATTERN_SEPARATOR, MESSAGE_PATTERN_SEPARATOR_INVALID);
+                    results.add(fields.getPatternSeparator(), MESSAGE_PATTERN_SEPARATOR_INVALID);
                 }
             }
         }
