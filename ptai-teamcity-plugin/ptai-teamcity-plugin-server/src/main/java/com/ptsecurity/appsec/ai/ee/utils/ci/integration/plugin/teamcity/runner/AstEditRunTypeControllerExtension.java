@@ -9,12 +9,14 @@ import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.service.
 import jetbrains.buildServer.controllers.ActionErrors;
 import jetbrains.buildServer.controllers.BasePropertiesBean;
 import jetbrains.buildServer.controllers.StatefulObject;
+import jetbrains.buildServer.controllers.admin.projects.BuildRunnerBean;
 import jetbrains.buildServer.controllers.admin.projects.BuildTypeForm;
 import jetbrains.buildServer.controllers.admin.projects.EditRunTypeControllerExtension;
 import jetbrains.buildServer.serverSide.BuildTypeSettings;
 import jetbrains.buildServer.serverSide.SBuildServer;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 
 import javax.servlet.http.HttpServletRequest;
 import java.lang.reflect.Field;
@@ -59,7 +61,8 @@ public class AstEditRunTypeControllerExtension implements EditRunTypeControllerE
      */
     @Override
     public void fillModel(@NonNull HttpServletRequest request, @NonNull BuildTypeForm form, @NonNull Map model) {
-        BasePropertiesBean bean = form.getBuildRunnerBean().getPropertiesBean();
+        BuildRunnerBean runner = form.getBuildRunnerBean();
+        BasePropertiesBean bean = runner.getPropertiesBean();
         final Map<String, String> properties = bean.getProperties();
         // Setup possibly missing fields: Teamcity doesn't save empty or false values to job's
         // XML file. So when UI opens settings page it compares default values with those
@@ -79,6 +82,10 @@ public class AstEditRunTypeControllerExtension implements EditRunTypeControllerE
             properties.put(AST_SETTINGS, Defaults.AST_SETTINGS);
         if (!AST_MODE_ASYNC.equals(properties.get(AST_MODE)) && !AST_MODE_SYNC.equals(properties.get(AST_MODE)))
             properties.put(AST_MODE, Defaults.AST_MODE);
+
+        if (StringUtils.isBlank(properties.get(SOURCE_SYNTAX))) {
+            properties.put(SOURCE_SYNTAX, runner.isNewRunner() ? SOURCE_SYNTAX_GITIGNORE : SOURCE_SYNTAX_ANT);
+        }
 
         // I've replaced dummy implementation that checks fields and puts value if there were no desired field
         Arrays.stream(Params.class.getDeclaredFields())

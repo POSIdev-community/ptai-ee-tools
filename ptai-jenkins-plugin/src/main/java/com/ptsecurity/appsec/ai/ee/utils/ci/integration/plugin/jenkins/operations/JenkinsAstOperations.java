@@ -3,7 +3,9 @@ package com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.jenkins.operatio
 import com.ptsecurity.appsec.ai.ee.scan.result.ScanBrief;
 import com.ptsecurity.appsec.ai.ee.scan.result.ScanBriefDetailed;
 import com.ptsecurity.appsec.ai.ee.scan.result.ScanResult;
+import com.ptsecurity.appsec.ai.ee.scan.sources.Transfer;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.Resources;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.AictlSourceUpload;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.operations.AstOperations;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.jenkins.JenkinsAstJob;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.jenkins.actions.AstJobSingleResult;
@@ -45,6 +47,22 @@ public class JenkinsAstOperations implements AstOperations {
                 owner.getEnvironment().scratchDir(), "sources");
 
         return RemoteFileUtils.stage(owner, target).getRemote();
+    }
+
+    @Override
+    @NonNull
+    public AictlSourceUpload sourceUpload() throws GenericException {
+        FilePath workspace = owner.getWorkspace();
+        Transfer transfer = RemoteFileUtils.expandTransfer(owner, AictlSourceUpload.firstTransfer(owner.getTransfers()));
+
+        try {
+            return workspace.act(new PrepareSourceUpload(transfer));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw GenericException.raise("Source settings read interrupted", e);
+        } catch (IOException e) {
+            throw GenericException.raise("Cannot prepare source selection", e);
+        }
     }
 
     @Override
@@ -120,6 +138,20 @@ public class JenkinsAstOperations implements AstOperations {
         action.setScanDataPacked(scanDataPacked);
         action.setSbomScan(owner.isSbomScan());
         owner.getRun().addAction(action);
+    }
+
+    private static final class PrepareSourceUpload extends MasterToSlaveFileCallable<AictlSourceUpload> {
+        private static final long serialVersionUID = 1L;
+        private final Transfer transfer;
+
+        private PrepareSourceUpload(final Transfer transfer) {
+            this.transfer = transfer;
+        }
+
+        @Override
+        public AictlSourceUpload invoke(final File workspace, final VirtualChannel channel) throws IOException {
+            return AictlSourceUpload.fromTransfer(workspace, transfer);
+        }
     }
 
     private static final class InsideWorkspace extends MasterToSlaveFileCallable<Boolean> {

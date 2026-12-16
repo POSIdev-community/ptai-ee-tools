@@ -233,6 +233,14 @@
 <c:set var="LABEL_INCLUDES" value="<%=Labels.INCLUDES%>"/>
 <c:set var="HINT_INCLUDES" value="<%=Hints.INCLUDES%>"/>
 
+<c:set var="SOURCE_SYNTAX" value="<%=Params.SOURCE_SYNTAX%>"/>
+<c:set var="LABEL_SOURCE_SYNTAX" value="<%=Labels.SOURCE_SYNTAX%>"/>
+<c:set var="HINT_SOURCE_SYNTAX" value="<%=Hints.SOURCE_SYNTAX%>"/>
+<c:set var="SOURCE_SYNTAX_GITIGNORE" value="<%=Constants.SOURCE_SYNTAX_GITIGNORE%>"/>
+<c:set var="LABEL_SOURCE_SYNTAX_GITIGNORE" value="<%=Labels.SOURCE_SYNTAX_GITIGNORE%>"/>
+<c:set var="SOURCE_SYNTAX_ANT" value="<%=Constants.SOURCE_SYNTAX_ANT%>"/>
+<c:set var="LABEL_SOURCE_SYNTAX_ANT" value="<%=Labels.SOURCE_SYNTAX_ANT%>"/>
+
 <c:set var="REMOVE_PREFIX" value="<%=Params.REMOVE_PREFIX%>"/>
 <c:set var="LABEL_REMOVE_PREFIX" value="<%=Labels.REMOVE_PREFIX%>"/>
 <c:set var="HINT_REMOVE_PREFIX" value="<%=Hints.REMOVE_PREFIX%>"/>

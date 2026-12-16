@@ -73,6 +73,13 @@ public class GenericAstTask extends AbstractTaskImpl {
         client.updateSources(projectId, branchId, sourcesPath, null);
     }
 
+    public void upload(
+            @NonNull final UUID projectId,
+            @NonNull final UUID branchId,
+            @NonNull final AictlSourceUpload sources) throws GenericException {
+        client.updateSources(projectId, branchId, sources);
+    }
+
     public void setProjectSettings(
             @NonNull final UUID projectId,
             @NonNull final String jsonSettings) throws GenericException {

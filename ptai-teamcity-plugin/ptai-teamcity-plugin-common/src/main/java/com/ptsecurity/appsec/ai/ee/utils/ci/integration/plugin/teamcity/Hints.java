@@ -2,9 +2,6 @@ package com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity;
 
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.Resources;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.utils.FileCollector;
-import com.ptsecurity.misc.tools.helpers.StringHelper;
-
-import java.util.Arrays;
 
 /**
  * Class contains constants that are used as a hints in UI
@@ -62,23 +59,15 @@ public class Hints {
     public static final String RETRY_TIME = Resources.i18n_ast_settings_retryTime_hint();
     public static final String VERBOSE = Resources.i18n_ast_settings_verbose_hint();
 
-    public static final String INCLUDES =
-            "Files to scan for vulnerabilities. The string is a comma separated " +
-                    "list of includes for an Ant fileset eg. '**/*.jar' " +
-                    "(see <a href=\"http://ant.apache.org/manual/dirtasks.html#patterns\">Patterns</a> " +
-                    "in the Ant manual). The base directory for this fileset is the workspace";
-    public static final String REMOVE_PREFIX = "First part of the file path that should not be created on the remote server";
-    public static final String EXCLUDES =
-            "Exclude files from the Transfer set. The string is a comma separated " +
-                    "list of excludes for an Ant fileset eg. '**/*.log, **/*.tmp, .git/' " +
-                    "(see <a href=\"http://ant.apache.org/manual/dirtasks.html#patterns\">Patterns</a> " +
-                    "in the Ant manual)";
-    public static final String PATTERN_SEPARATOR = "The regular expression that is used to separate the Source files and Exclude files patterns";
-    public static final String USE_DEFAULT_EXCLUDES =
-            "Select this option to disable the default exclude patterns (" +
-                    StringHelper.joinListGrammatically(Arrays.asList(FileCollector.defaultExcludes())) +
-                    ")";
-    public static final String FLATTEN = "Only transfer files, ignore folder structure";
+    public static final String SOURCE_SYNTAX = Resources.i18n_ast_settings_transfers_syntax_hint();
+    public static final String INCLUDES = Resources.i18n_ast_settings_transfers_transfer_includes_hint();
+    public static final String REMOVE_PREFIX = Resources.i18n_ast_settings_transfers_transfer_removePrefix_hint();
+    public static final String EXCLUDES = Resources.i18n_ast_settings_transfers_transfer_excludes_hint();
+    public static final String PATTERN_SEPARATOR = Resources.i18n_ast_settings_transfers_transfer_separator_hint();
+    public static final String USE_DEFAULT_EXCLUDES = Resources.i18n_ast_settings_transfers_transfer_useDefaultExcludes_hint(
+            String.join(", ", FileCollector.defaultExcludes()));
+
+    public static final String FLATTEN = Resources.i18n_ast_settings_transfers_transfer_flatten_hint();
 
     /**
      * See {@link Params#REPORTING_REPORT}

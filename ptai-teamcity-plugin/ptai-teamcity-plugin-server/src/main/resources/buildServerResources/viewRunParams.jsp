@@ -65,20 +65,20 @@
 
 <c:if test="${not SBOM_SCAN}">
     <div class="parameter">Scan scope:</div>
+    <c:set var="antSourceSyntax" value="${propertiesBean.properties[SOURCE_SYNTAX] != SOURCE_SYNTAX_GITIGNORE}"/>
 
     <div class="nestedParameter">
         ${LABEL_INCLUDES}:
         <props:displayValue name="${INCLUDES}" emptyValue=""/>
+        <div>
+            ${LABEL_SOURCE_SYNTAX}:
+            ${antSourceSyntax ? LABEL_SOURCE_SYNTAX_ANT : LABEL_SOURCE_SYNTAX_GITIGNORE}
+        </div>
     </div>
 
     <div class="nestedParameter">
         ${LABEL_EXCLUDES}:
         <props:displayValue name="${EXCLUDES}" emptyValue=""/>
-    </div>
-
-    <div class="nestedParameter">
-        ${LABEL_REMOVE_PREFIX}:
-        <props:displayValue name="${REMOVE_PREFIX}" emptyValue="false"/>
     </div>
 
     <div class="nestedParameter">
@@ -91,8 +91,14 @@
         <props:displayValue name="${USE_DEFAULT_EXCLUDES}" emptyValue="false"/>
     </div>
 
-    <div class="nestedParameter">
-        ${LABEL_FLATTEN}:
-        <props:displayValue name="${FLATTEN}" emptyValue="false"/>
-    </div>
+    <c:if test="${antSourceSyntax}">
+        <div class="nestedParameter">
+            ${LABEL_REMOVE_PREFIX}:
+            <props:displayValue name="${REMOVE_PREFIX}" emptyValue=""/>
+        </div>
+        <div class="nestedParameter">
+            ${LABEL_FLATTEN}:
+            <props:displayValue name="${FLATTEN}" emptyValue="false"/>
+        </div>
+    </c:if>
 </c:if>

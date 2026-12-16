@@ -1,6 +1,7 @@
 package com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity;
 
 import com.ptsecurity.appsec.ai.ee.scan.reports.Reports;
+import com.ptsecurity.appsec.ai.ee.scan.sources.SourceSyntax;
 
 public class Constants {
     /**
@@ -36,6 +37,8 @@ public class Constants {
 
     public static final String SCAN_TYPE_STANDARD = "ScanTypeStandard";
     public static final String SCAN_TYPE_SBOM = "ScanTypeSbom";
+    public static final String SOURCE_SYNTAX_GITIGNORE = SourceSyntax.GITIGNORE.name();
+    public static final String SOURCE_SYNTAX_ANT = SourceSyntax.ANT.name();
 
     public static final String AST_SETTINGS_JSON = "SettingsJson";
     public static final String AST_SETTINGS_UI = "SettingsUI";

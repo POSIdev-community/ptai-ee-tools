@@ -108,6 +108,12 @@
             }
         };
 
+        ptaiSourceSyntaxChange = function () {
+            let legacy = $('${SOURCE_SYNTAX}').value === '${SOURCE_SYNTAX_ANT}';
+            $('ptai-scan-scope').classList.toggle('ptai-gitignore-syntax', !legacy);
+            BS.MultilineProperties.updateVisible();
+        };
+
         ptaiScanTypeChange = function () {
             if ($('${SCAN_TYPE}').value === '${SCAN_TYPE_SBOM}') {
                 BS.Util.show(...ptaiSbomFieldRows);
@@ -125,6 +131,7 @@
                 ptaiScanScopeShowHide(true);
                 ptaiBranchSettingsChange();
                 ptaiAstSettingsChange();
+                ptaiSourceSyntaxChange();
             }
             BS.MultilineProperties.updateVisible();
         };
@@ -843,12 +850,23 @@
 </l:settingsGroup>
 
 <l:settingsGroup title="Scan scope">
-    <tbody id="ptai-scan-scope" class="ptai-group">
+    <c:set var="currentSourceSyntax" value="${propertiesBean.properties[SOURCE_SYNTAX] == SOURCE_SYNTAX_GITIGNORE ? SOURCE_SYNTAX_GITIGNORE : SOURCE_SYNTAX_ANT}"/>
+    <tbody id="ptai-scan-scope" class="ptai-group ${currentSourceSyntax == SOURCE_SYNTAX_GITIGNORE ? 'ptai-gitignore-syntax' : ''}">
     <tr>
         <th>
             <label for="${INCLUDES}">${LABEL_INCLUDES}<l:star/></label>
         </th>
         <td>
+            <div>
+                <label for="${SOURCE_SYNTAX}">${LABEL_SOURCE_SYNTAX}</label>
+                <props:selectProperty name="${SOURCE_SYNTAX}" className="mediumField" onchange="ptaiSourceSyntaxChange()">
+                    <props:option value="${SOURCE_SYNTAX_GITIGNORE}"
+                                  currValue="${currentSourceSyntax}">${LABEL_SOURCE_SYNTAX_GITIGNORE}</props:option>
+                    <props:option value="${SOURCE_SYNTAX_ANT}"
+                                  currValue="${currentSourceSyntax}">${LABEL_SOURCE_SYNTAX_ANT}</props:option>
+                </props:selectProperty>
+                <span class="smallNote">${HINT_SOURCE_SYNTAX}</span>
+            </div>
             <props:textProperty name="${INCLUDES}" className="longField"/>
             <span class="smallNote">${HINT_INCLUDES}</span>
             <span class="error" id="error_${INCLUDES}"></span>
@@ -866,7 +884,7 @@
         </td>
     </tr>
 
-    <tr class="advancedSetting">
+    <tr class="advancedSetting ptai-ant-source-setting">
         <th>
             <label for="${REMOVE_PREFIX}">${LABEL_REMOVE_PREFIX}</label>
         </th>
@@ -898,7 +916,7 @@
         </td>
     </tr>
 
-    <tr class="advancedSetting">
+    <tr class="advancedSetting ptai-ant-source-setting">
         <th>
             <label for="${FLATTEN}">${LABEL_FLATTEN}</label>
         </th>

@@ -2,6 +2,7 @@ package com.ptsecurity.appsec.ai.ee.utils.ci.integration.operations;
 
 import com.ptsecurity.appsec.ai.ee.scan.result.ScanBrief;
 import com.ptsecurity.appsec.ai.ee.scan.result.ScanBriefDetailed;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.AictlSourceUpload;
 import com.ptsecurity.misc.tools.exceptions.GenericException;
 import lombok.NonNull;
 
@@ -21,12 +22,17 @@ public interface AstOperations {
      * host that executes this code: Jenkins runs build steps in a controller JVM
      * while a workspace lives on an agent.
      * Ant-style include / exclude patterns, "remove prefix" and "flatten" options
-     * are applied during collection because aictl itself understands gitignore-style
-     * exclusions only
+     * are applied during collection in legacy syntax mode.
      * @return Absolute path of a staging folder on a host where aictl runs, or null
      * if no files match transfer settings
      */
     String stageSources() throws GenericException;
+
+    /**
+     * Resolve the checkout and include file on the build agent for aictl to filter directly.
+     */
+    @NonNull
+    AictlSourceUpload sourceUpload() throws GenericException;
 
     /**
      * Remove a staging folder created by {@link AstOperations#stageSources()}.

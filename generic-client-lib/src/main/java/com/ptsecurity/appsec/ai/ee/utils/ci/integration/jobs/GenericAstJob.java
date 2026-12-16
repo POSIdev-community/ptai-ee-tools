@@ -8,8 +8,10 @@ import com.ptsecurity.appsec.ai.ee.scan.result.ScanBrief;
 import com.ptsecurity.appsec.ai.ee.scan.result.ScanBriefDetailed;
 import com.ptsecurity.appsec.ai.ee.scan.result.ScanDiagnostic;
 import com.ptsecurity.appsec.ai.ee.scan.settings.Policy;
+import com.ptsecurity.appsec.ai.ee.scan.sources.SourceSyntax;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.Resources;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.AictlAiproj;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.AictlSourceUpload;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.report.ScanReports;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.exceptions.InvalidSecurityPolicyException;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.functions.EventConsumer;
@@ -86,6 +88,9 @@ public abstract class GenericAstJob extends AbstractJob implements EventConsumer
     @Setter
     @Builder.Default
     protected String sbomPath = null;
+
+    @Builder.Default
+    protected SourceSyntax sourceSyntax = SourceSyntax.ANT;
 
     /**
      * Minimal retry time and retry step for scan start when branch scan is already running
@@ -296,33 +301,43 @@ public abstract class GenericAstJob extends AbstractJob implements EventConsumer
             throw policyFailure(e);
         }
 
+        boolean legacy = sourceSyntax != SourceSyntax.GITIGNORE;
+        AictlSourceUpload sourceUpload = legacy ? null : astOps.sourceUpload();
         setupProject(genericAstTask);
 
-        process(Stage.ZIP);
-        String sourcesPath = astOps.stageSources();
+        if (legacy) {
+            process(Stage.ZIP);
+        }
+
+        String stagedPath = legacy ? astOps.stageSources() : null;
         try {
             branchId = genericAstTask.resolveBranch(projectId, branchName, null);
             if (branchName == null || branchName.trim().isEmpty()) {
                 branchName = GenericAstTask.DEFAULT_BRANCH_NAME;
             }
 
-            if (StringUtils.isEmpty(sourcesPath)) {
+            if (sourceUpload == null && StringUtils.isEmpty(stagedPath)) {
                 info("No files match transfer settings, scan will use previously uploaded sources");
             }
 
             scanResultId = scanStartRetry.run(() -> {
                 setupProjectSettings(genericAstTask, policy);
 
-                if (StringUtils.isNotEmpty(sourcesPath)) {
+                if (sourceUpload != null) {
                     process(Stage.UPLOAD);
-                    genericAstTask.upload(projectId, branchId, sourcesPath);
+                    genericAstTask.upload(projectId, branchId, sourceUpload);
+                } else if (StringUtils.isNotEmpty(stagedPath)) {
+                    process(Stage.UPLOAD);
+                    genericAstTask.upload(projectId, branchId, stagedPath);
                 }
 
                 process(Stage.ENQUEUED);
                 return genericAstTask.startScan(projectId, branchId, fullScanMode, scanLabel);
             });
         } finally {
-            astOps.cleanupSources(sourcesPath);
+            if (legacy) {
+                astOps.cleanupSources(stagedPath);
+            }
         }
     }
 

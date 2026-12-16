@@ -2,6 +2,7 @@ package com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.agent;
 
 import com.ptsecurity.appsec.ai.ee.scan.reports.Reports;
 import com.ptsecurity.appsec.ai.ee.scan.reports.Reports.RawData;
+import com.ptsecurity.appsec.ai.ee.scan.sources.SourceSyntax;
 import com.ptsecurity.appsec.ai.ee.scan.sources.Transfer;
 import com.ptsecurity.appsec.ai.ee.scan.sources.Transfers;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.domain.ConnectionSettings;
@@ -141,6 +142,7 @@ public class AstBuildProcess implements BuildProcess, Callable<BuildFinishedStat
                 .retryTime(getRetryTime(params))
                 .verbose(TRUE.equals(params.get(Params.VERBOSE)))
                 .transfers(transfers)
+                .sourceSyntax(SourceSyntax.fromString(params.get(Params.SOURCE_SYNTAX)))
                 .async(async)
                 .build();
         if (null != reports) {
