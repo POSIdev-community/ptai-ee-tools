@@ -1,11 +1,13 @@
 package com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.admin;
 
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.Resources;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.BaseAstController;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.service.AstSettingsService;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.service.PropertiesBean;
-import jetbrains.buildServer.controllers.FormUtil;
-import jetbrains.buildServer.controllers.PublicKeyUtil;
-import jetbrains.buildServer.controllers.XmlResponseUtil;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.utils.ServerUrlAllowlist;
+import jetbrains.buildServer.controllers.*;
+import jetbrains.buildServer.serverSide.auth.AccessDeniedException;
+import jetbrains.buildServer.serverSide.auth.Permission;
 import jetbrains.buildServer.web.openapi.PluginDescriptor;
 import jetbrains.buildServer.web.openapi.WebControllerManager;
 import lombok.NonNull;
@@ -26,10 +28,16 @@ public class AstAdminPageController extends BaseAstController {
 
     public AstAdminPageController(
             @NonNull WebControllerManager manager,
+            @NonNull AuthorizationInterceptor authInterceptor,
             AstAdminSettings settings,
             PluginDescriptor descriptor) {
         this.settings = settings;
         manager.registerController(ADMIN_CONTROLLER_PATH, this);
+
+        authInterceptor.addPathBasedPermissionsChecker(ADMIN_CONTROLLER_PATH, (authorityHolder, httpRequest) -> {
+            if (!authorityHolder.isPermissionGrantedGlobally(Permission.CHANGE_SERVER_SETTINGS))
+                throw new AccessDeniedException(authorityHolder, "You do not have permission to change PT AI global settings");
+        });
     }
 
     @Override
@@ -44,7 +52,9 @@ public class AstAdminPageController extends BaseAstController {
             return;
         }
 
-        PropertiesBean bean = new PropertiesBean().fill(URL, request).fill(CERTIFICATES, request).fill(INSECURE, request).fillSecret(TOKEN, request);
+        PropertiesBean bean = new PropertiesBean()
+                .fill(URL, request).fill(CERTIFICATES, request).fill(ADMIN_INSECURE, request)
+                .fill(ALLOWED_SERVER_URLS, request).fillSecret(TOKEN, request);
 
         String mode = request.getParameter("mode");
         if ("modify".equalsIgnoreCase(mode))
@@ -52,14 +62,25 @@ public class AstAdminPageController extends BaseAstController {
         else {
             // Check if settings passed as a subject to save or to test connection are correct
             if ("test".equalsIgnoreCase(mode)) {
+                bean.setProperty(INSECURE, bean.get(ADMIN_INSECURE));
                 AstSettingsService.VerificationResults results = AstSettingsService.checkConnectionSettings(bean, false);
                 saveVerificationResults(xml, results);
-            } else if (mode.equals("save")) {
-                bean.getProperties().forEach(settings::setValue);
+            } else if ("save".equals(mode)) {
+                ActionErrors errors = new ActionErrors();
+                if (!bean.empty(URL) && !ServerUrlAllowlist.isValid(bean.get(URL))) {
+                    errors.addError(URL, Resources.i18n_ast_settings_server_url_message_invalid());
+                }
+                if (errors.hasErrors()) {
+                    writeErrors(xml, errors);
+                    return;
+                }
                 try {
-                    settings.saveConfig();
+                    settings.saveConfig(bean.getProperties());
                 } catch (IOException e) {
                     log.error("Failed to persist PT AI global configuration", e);
+                    errors.addError(ALLOWED_SERVER_URLS, Resources.i18n_ast_settings_server_save_message_failed());
+                    writeErrors(xml, errors);
+                    return;
                 }
                 FormUtil.removeAllFromSession(request.getSession(), bean.getClass());
                 writeRedirect(xml, request.getContextPath() + "/admin/admin.html");

@@ -40,8 +40,7 @@
         var ptaiServerSettingsLocalFieldRows = [
             'row_${SERVER_SETTINGS_LOCAL_URL}',
             'row_${SERVER_SETTINGS_LOCAL_TOKEN}',
-            'row_${SERVER_SETTINGS_LOCAL_CERTIFICATES}',
-            'row_${SERVER_SETTINGS_LOCAL_INSECURE}' ];
+            'row_${SERVER_SETTINGS_LOCAL_CERTIFICATES}' ];
 
         // ... converts array to varargs
         ptaiServerSettingsChange = function () {
@@ -108,6 +107,12 @@
             }
         };
 
+        ptaiSourceSyntaxChange = function () {
+            let legacy = $('${SOURCE_SYNTAX}').value === '${SOURCE_SYNTAX_ANT}';
+            $('ptai-scan-scope').classList.toggle('ptai-gitignore-syntax', !legacy);
+            BS.MultilineProperties.updateVisible();
+        };
+
         ptaiScanTypeChange = function () {
             if ($('${SCAN_TYPE}').value === '${SCAN_TYPE_SBOM}') {
                 BS.Util.show(...ptaiSbomFieldRows);
@@ -125,6 +130,7 @@
                 ptaiScanScopeShowHide(true);
                 ptaiBranchSettingsChange();
                 ptaiAstSettingsChange();
+                ptaiSourceSyntaxChange();
             }
             BS.MultilineProperties.updateVisible();
         };
@@ -290,8 +296,12 @@
             <label for="${SERVER_SETTINGS_LOCAL_URL}">${LABEL_SERVER_SETTINGS_LOCAL_URL}<l:star/></label>
         </th>
         <td>
-            <props:textProperty name="${SERVER_SETTINGS_LOCAL_URL}" className="longField"/>
-            <span class="smallNote">${HINT_SERVER_SETTINGS_LOCAL_URL}</span>
+            <props:selectProperty name="${SERVER_SETTINGS_LOCAL_URL}" enableFilter="true" className="longField">
+                <c:forEach var="ptaiAllowedUrl" items="${ptaiAllowedUrlList}">
+                    <props:option value="${ptaiAllowedUrl}"
+                                  currValue="${propertiesBean.properties[SERVER_SETTINGS_LOCAL_URL]}"><c:out value="${ptaiAllowedUrl}"/></props:option>
+                </c:forEach>
+            </props:selectProperty>
             <span class="error" id="error_${SERVER_SETTINGS_LOCAL_URL}"></span>
         </td>
     </tr>
@@ -323,16 +333,6 @@
         </td>
     </tr>
 
-    <tr id="row_${SERVER_SETTINGS_LOCAL_INSECURE}">
-        <th>
-            <label for="${SERVER_SETTINGS_LOCAL_INSECURE}">${LABEL_SERVER_SETTINGS_LOCAL_INSECURE}</label>
-        </th>
-        <td>
-            <props:checkboxProperty name="${SERVER_SETTINGS_LOCAL_INSECURE}"/>
-            <span class="smallNote">${HINT_SERVER_SETTINGS_LOCAL_INSECURE}</span>
-            <span class="error" id="error_${SERVER_SETTINGS_LOCAL_INSECURE}"></span>
-        </td>
-    </tr>
     </tbody>
 </l:settingsGroup>
 
@@ -843,30 +843,69 @@
 </l:settingsGroup>
 
 <l:settingsGroup title="Scan scope">
-    <tbody id="ptai-scan-scope" class="ptai-group">
+    <c:set var="currentSourceSyntax" value="${propertiesBean.properties[SOURCE_SYNTAX] == SOURCE_SYNTAX_GITIGNORE ? SOURCE_SYNTAX_GITIGNORE : SOURCE_SYNTAX_ANT}"/>
+    <tbody id="ptai-scan-scope" class="ptai-group ${currentSourceSyntax == SOURCE_SYNTAX_GITIGNORE ? 'ptai-gitignore-syntax' : ''}">
     <tr>
         <th>
-            <label for="${INCLUDES}">${LABEL_INCLUDES}<l:star/></label>
+            <label for="${SOURCE_SYNTAX}">${LABEL_SOURCE_SYNTAX}</label>
         </th>
         <td>
-            <props:textProperty name="${INCLUDES}" className="longField"/>
-            <span class="smallNote">${HINT_INCLUDES}</span>
-            <span class="error" id="error_${INCLUDES}"></span>
+            <props:selectProperty name="${SOURCE_SYNTAX}" className="mediumField" onchange="ptaiSourceSyntaxChange()">
+                <props:option value="${SOURCE_SYNTAX_GITIGNORE}"
+                              currValue="${currentSourceSyntax}">${LABEL_SOURCE_SYNTAX_GITIGNORE}</props:option>
+                <props:option value="${SOURCE_SYNTAX_ANT}"
+                              currValue="${currentSourceSyntax}">${LABEL_SOURCE_SYNTAX_ANT}</props:option>
+            </props:selectProperty>
+            <span class="smallNote">${HINT_SOURCE_SYNTAX}</span>
         </td>
     </tr>
 
-    <tr>
-        <th>
-            <label for="${EXCLUDES}">${LABEL_EXCLUDES}</label>
-        </th>
-        <td>
-            <props:textProperty name="${EXCLUDES}" className="longField"/>
-            <span class="smallNote">${HINT_EXCLUDES}</span>
-            <span class="error" id="error_${EXCLUDES}"></span>
-        </td>
-    </tr>
+    <c:forEach var="fields" items="<%=SourceFields.values()%>">
+        <tr class="ptai-source-${fields}">
+            <th>
+                <label for="${fields.includes}">${LABEL_INCLUDES}<l:star/></label>
+            </th>
+            <td>
+                <props:textProperty name="${fields.includes}" className="longField"/>
+                <span class="smallNote">${HINT_INCLUDES}</span>
+                <span class="error" id="error_${fields.includes}"></span>
+            </td>
+        </tr>
 
-    <tr class="advancedSetting">
+        <tr class="ptai-source-${fields}">
+            <th>
+                <label for="${fields.excludes}">${LABEL_EXCLUDES}</label>
+            </th>
+            <td>
+                <props:textProperty name="${fields.excludes}" className="longField"/>
+                <span class="smallNote">${HINT_EXCLUDES}</span>
+                <span class="error" id="error_${fields.excludes}"></span>
+            </td>
+        </tr>
+
+        <tr class="advancedSetting ptai-source-${fields}">
+            <th>
+                <label for="${fields.patternSeparator}">${LABEL_PATTERN_SEPARATOR}<l:star/></label>
+            </th>
+            <td>
+                <props:textProperty name="${fields.patternSeparator}" className="longField"/>
+                <span class="smallNote">${HINT_PATTERN_SEPARATOR}</span>
+                <span class="error" id="error_${fields.patternSeparator}"></span>
+            </td>
+        </tr>
+
+        <tr class="advancedSetting ptai-source-${fields}">
+            <th>
+                <label for="${fields.useDefaultExcludes}">${LABEL_USE_DEFAULT_EXCLUDES}</label>
+            </th>
+            <td>
+                <props:checkboxProperty name="${fields.useDefaultExcludes}"/>
+                <span class="smallNote">${HINT_USE_DEFAULT_EXCLUDES}</span>
+            </td>
+        </tr>
+    </c:forEach>
+
+    <tr class="advancedSetting ptai-source-ANT">
         <th>
             <label for="${REMOVE_PREFIX}">${LABEL_REMOVE_PREFIX}</label>
         </th>
@@ -877,28 +916,7 @@
         </td>
     </tr>
 
-    <tr class="advancedSetting">
-        <th>
-            <label for="${PATTERN_SEPARATOR}">${LABEL_PATTERN_SEPARATOR}<l:star/></label>
-        </th>
-        <td>
-            <props:textProperty name="${PATTERN_SEPARATOR}" className="longField"/>
-            <span class="smallNote">${HINT_PATTERN_SEPARATOR}</span>
-            <span class="error" id="error_${PATTERN_SEPARATOR}"></span>
-        </td>
-    </tr>
-
-    <tr class="advancedSetting">
-        <th>
-            <label for="${USE_DEFAULT_EXCLUDES}">${LABEL_USE_DEFAULT_EXCLUDES}</label>
-        </th>
-        <td>
-            <props:checkboxProperty name="${USE_DEFAULT_EXCLUDES}"/>
-            <span class="smallNote">${HINT_USE_DEFAULT_EXCLUDES}</span>
-        </td>
-    </tr>
-
-    <tr class="advancedSetting">
+    <tr class="advancedSetting ptai-source-ANT">
         <th>
             <label for="${FLATTEN}">${LABEL_FLATTEN}</label>
         </th>

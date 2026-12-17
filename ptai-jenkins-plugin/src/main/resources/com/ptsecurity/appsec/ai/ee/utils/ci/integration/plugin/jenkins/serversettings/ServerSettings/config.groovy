@@ -10,7 +10,11 @@ def c = namespace(CredentialsTagLib)
 f.entry(
         title: Resources.i18n_ast_settings_server_url_label(),
         field: 'serverUrl') {
-    f.textbox()
+    if (context.getVariable('ptaiEditGlobalServerUrl')) {
+        f.textbox()
+    } else {
+        f.select()
+    }
 }
 
 f.entry(
@@ -19,18 +23,11 @@ f.entry(
     c.select()
 }
 
-f.entry(
-        title: _('serverInsecure'),
-        field: 'serverInsecure',
-        default: 'false') {
-    f.checkbox()
-}
-
 f.block() {
     f.validateButton(
             title: _('testServer'),
             progress: _('testServerProgress'),
             method: 'testServer',
-            with: 'serverUrl,serverCredentialsId,serverInsecure'
+            with: 'serverUrl,serverCredentialsId'
     )
 }

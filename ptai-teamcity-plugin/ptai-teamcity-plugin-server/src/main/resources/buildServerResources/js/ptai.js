@@ -23,7 +23,10 @@ PtaiAbstractSettingsForm = OO.extend(BS.AbstractPasswordForm, {
         let that = this;
         return OO.extend(BS.ErrorsAwareListener, {
             handle: function(field, elem) {
-                $("error_" + field).innerHTML = elem.firstChild.nodeValue;
+                let errorElement = $("error_" + field);
+                if (errorElement) {
+                    errorElement.textContent = (elem && elem.textContent) ? elem.textContent : "";
+                }
                 that.highlightErrorField($(field));
             },
 
@@ -190,6 +193,10 @@ PtaiConnectionSettingsForm = OO.extend(PtaiAbstractSettingsForm, {
                 this.handle("ptaiServerSettings", elem);
             },
 
+            onPtaiAllowedServerUrlsError: function(elem) {
+                this.handle("ptaiAllowedServerUrls", elem);
+            },
+
             onPtaiUrlError: function(elem) {
                 this.handle("ptaiUrl", elem);
             },
@@ -261,6 +268,14 @@ PtaiTaskSettingsForm = OO.extend(PtaiAbstractSettingsForm, {
 
             onPtaiPatternSeparatorError: function (elem) {
                 this.handle("ptaiPatternSeparator", elem);
+            },
+
+            onPtaiGitignoreIncludesError: function (elem) {
+                this.handle("ptaiGitignoreIncludes", elem);
+            },
+
+            onPtaiGitignorePatternSeparatorError: function (elem) {
+                this.handle("ptaiGitignorePatternSeparator", elem);
             },
 
             onPtaiReportingReportFileError: function (elem) {

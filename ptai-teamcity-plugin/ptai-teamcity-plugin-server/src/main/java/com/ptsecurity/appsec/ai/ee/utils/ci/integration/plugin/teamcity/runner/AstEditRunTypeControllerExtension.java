@@ -3,23 +3,28 @@ package com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.runner;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Constants;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Defaults;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Params;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.SourceFields;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.admin.AstAdminSettings;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.service.AstSettingsService;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.service.PropertiesBean;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.utils.ServerUrlAllowlist;
 import jetbrains.buildServer.controllers.ActionErrors;
 import jetbrains.buildServer.controllers.BasePropertiesBean;
 import jetbrains.buildServer.controllers.StatefulObject;
+import jetbrains.buildServer.controllers.admin.projects.BuildRunnerBean;
 import jetbrains.buildServer.controllers.admin.projects.BuildTypeForm;
 import jetbrains.buildServer.controllers.admin.projects.EditRunTypeControllerExtension;
 import jetbrains.buildServer.serverSide.BuildTypeSettings;
 import jetbrains.buildServer.serverSide.SBuildServer;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 
 import javax.servlet.http.HttpServletRequest;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
 import static com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Constants.*;
@@ -58,8 +63,9 @@ public class AstEditRunTypeControllerExtension implements EditRunTypeControllerE
      * @param model
      */
     @Override
-    public void fillModel(@NonNull HttpServletRequest request, @NonNull BuildTypeForm form, @NonNull Map model) {
-        BasePropertiesBean bean = form.getBuildRunnerBean().getPropertiesBean();
+    public void fillModel(@NonNull HttpServletRequest request, @NonNull BuildTypeForm form, @NonNull Map<String, Object> model) {
+        BuildRunnerBean runner = form.getBuildRunnerBean();
+        BasePropertiesBean bean = runner.getPropertiesBean();
         final Map<String, String> properties = bean.getProperties();
         // Setup possibly missing fields: Teamcity doesn't save empty or false values to job's
         // XML file. So when UI opens settings page it compares default values with those
@@ -80,6 +86,11 @@ public class AstEditRunTypeControllerExtension implements EditRunTypeControllerE
         if (!AST_MODE_ASYNC.equals(properties.get(AST_MODE)) && !AST_MODE_SYNC.equals(properties.get(AST_MODE)))
             properties.put(AST_MODE, Defaults.AST_MODE);
 
+        SourceFields.prepareForEdit(properties);
+        if (StringUtils.isBlank(properties.get(SOURCE_SYNTAX))) {
+            properties.put(SOURCE_SYNTAX, runner.isNewRunner() ? SOURCE_SYNTAX_GITIGNORE : SOURCE_SYNTAX_ANT);
+        }
+
         // I've replaced dummy implementation that checks fields and puts value if there were no desired field
         Arrays.stream(Params.class.getDeclaredFields())
                 .filter(f -> Modifier.isPublic(f.getModifiers()))
@@ -97,6 +108,16 @@ public class AstEditRunTypeControllerExtension implements EditRunTypeControllerE
                     else
                         properties.put(Params.value(n), EMPTY);
                 });
+
+        List<String> allowedUrls = AstAdminSettings.getAllowedServerUrls(settings.getProperties());
+        String currentUrl = properties.get(URL);
+
+        if (!allowedUrls.contains(currentUrl) && ServerUrlAllowlist.contains(allowedUrls, currentUrl)) {
+            allowedUrls.add(currentUrl);
+        }
+
+        model.put("ptaiAllowedUrlList", allowedUrls);
+
         // We don't need publicKey property in the model as TeamCity did that for us
 
         // Need to explicily call rememberState with newly added attributes
@@ -129,9 +150,8 @@ public class AstEditRunTypeControllerExtension implements EditRunTypeControllerE
         PropertiesBean bean = new PropertiesBean(form.getBuildRunnerBean().getPropertiesBean());
         // As we might saving AST job with globally-defined connection settings,
         // we need to inject those settings into bean prior to verification
-        bean.injectGlobalSettings(settings);
 
-        AstSettingsService.VerificationResults results = AstSettingsService.checkConnectionSettings(bean, true);
+        AstSettingsService.VerificationResults results = AstSettingsService.checkConnectionSettings(bean, settings, true);
         AstSettingsService.checkAstSettings(bean, results, true);
         ActionErrors errors = new ActionErrors();
         results.stream().filter(r -> null != r.getLeft()).forEach(e -> errors.addError(e.getLeft(), e.getRight()));

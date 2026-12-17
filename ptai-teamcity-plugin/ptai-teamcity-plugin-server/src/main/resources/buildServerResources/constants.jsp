@@ -2,7 +2,6 @@
 
 <c:set var="SERVER_SETTINGS_GLOBAL_URL" value="<%=Params.URL%>"/>
 <c:set var="LABEL_SERVER_SETTINGS_GLOBAL_URL" value="<%=Labels.URL%>"/>
-<c:set var="HINT_SERVER_SETTINGS_GLOBAL_URL" value="<%=Hints.URL%>"/>
 
 <c:set var="SERVER_SETTINGS_GLOBAL_TOKEN" value="<%=Params.TOKEN%>"/>
 <c:set var="LABEL_SERVER_SETTINGS_GLOBAL_TOKEN" value="<%=Labels.TOKEN%>"/>
@@ -12,9 +11,12 @@
 <c:set var="LABEL_SERVER_SETTINGS_GLOBAL_CERTIFICATES" value="<%=Labels.CERTIFICATES%>"/>
 <c:set var="HINT_SERVER_SETTINGS_GLOBAL_CERTIFICATES" value="<%=Hints.CERTIFICATES%>"/>
 
-<c:set var="SERVER_SETTINGS_GLOBAL_INSECURE" value="<%=Params.INSECURE%>"/>
+<c:set var="ALLOWED_SERVER_URLS" value="<%=Params.ALLOWED_SERVER_URLS%>"/>
+<c:set var="LABEL_ALLOWED_SERVER_URLS" value="<%=Labels.ALLOWED_SERVER_URLS%>"/>
+<c:set var="HINT_ALLOWED_SERVER_URLS" value="<%=Hints.ALLOWED_SERVER_URLS%>"/>
+<c:set var="SERVER_SETTINGS_GLOBAL_INSECURE" value="<%=Params.ADMIN_INSECURE%>"/>
 <c:set var="LABEL_SERVER_SETTINGS_GLOBAL_INSECURE" value="<%=Labels.INSECURE%>"/>
-<c:set var="HINT_SERVER_SETTINGS_GLOBAL_INSECURE" value="<%=Hints.INSECURE%>"/>
+<c:set var="HINT_SERVER_SETTINGS_GLOBAL_INSECURE" value="<%=Hints.ADMIN_INSECURE%>"/>
 
 <c:set var="SERVER_SETTINGS" value="<%=Params.SERVER_SETTINGS%>"/>
 <c:set var="LABEL_SERVER_SETTINGS" value="<%=Labels.SERVER_SETTINGS%>"/>
@@ -29,7 +31,6 @@
 
 <c:set var="SERVER_SETTINGS_LOCAL_URL" value="<%=Params.URL%>"/>
 <c:set var="LABEL_SERVER_SETTINGS_LOCAL_URL" value="<%=Labels.URL%>"/>
-<c:set var="HINT_SERVER_SETTINGS_LOCAL_URL" value="<%=Hints.URL%>"/>
 
 <c:set var="SERVER_SETTINGS_LOCAL_TOKEN" value="<%=Params.TOKEN%>"/>
 <c:set var="LABEL_SERVER_SETTINGS_LOCAL_TOKEN" value="<%=Labels.TOKEN%>"/>
@@ -39,9 +40,6 @@
 <c:set var="LABEL_SERVER_SETTINGS_LOCAL_CERTIFICATES" value="<%=Labels.CERTIFICATES%>"/>
 <c:set var="HINT_SERVER_SETTINGS_LOCAL_CERTIFICATES" value="<%=Hints.CERTIFICATES%>"/>
 
-<c:set var="SERVER_SETTINGS_LOCAL_INSECURE" value="<%=Params.INSECURE%>"/>
-<c:set var="LABEL_SERVER_SETTINGS_LOCAL_INSECURE" value="<%=Labels.INSECURE%>"/>
-<c:set var="HINT_SERVER_SETTINGS_LOCAL_INSECURE" value="<%=Hints.INSECURE%>"/>
 
 <c:set var="BRANCH_SETTINGS" value="<%=Params.BRANCH_SETTINGS%>"/>
 <c:set var="LABEL_BRANCH_SETTINGS" value="<%=Labels.BRANCH_SETTINGS%>"/>
@@ -229,23 +227,27 @@
 <c:set var="LABEL_VERBOSE" value="<%=Labels.VERBOSE%>"/>
 <c:set var="HINT_VERBOSE" value="<%=Hints.VERBOSE%>"/>
 
-<c:set var="INCLUDES" value="<%=Params.INCLUDES%>"/>
 <c:set var="LABEL_INCLUDES" value="<%=Labels.INCLUDES%>"/>
 <c:set var="HINT_INCLUDES" value="<%=Hints.INCLUDES%>"/>
+
+<c:set var="SOURCE_SYNTAX" value="<%=Params.SOURCE_SYNTAX%>"/>
+<c:set var="LABEL_SOURCE_SYNTAX" value="<%=Labels.SOURCE_SYNTAX%>"/>
+<c:set var="HINT_SOURCE_SYNTAX" value="<%=Hints.SOURCE_SYNTAX%>"/>
+<c:set var="SOURCE_SYNTAX_GITIGNORE" value="<%=Constants.SOURCE_SYNTAX_GITIGNORE%>"/>
+<c:set var="LABEL_SOURCE_SYNTAX_GITIGNORE" value="<%=Labels.SOURCE_SYNTAX_GITIGNORE%>"/>
+<c:set var="SOURCE_SYNTAX_ANT" value="<%=Constants.SOURCE_SYNTAX_ANT%>"/>
+<c:set var="LABEL_SOURCE_SYNTAX_ANT" value="<%=Labels.SOURCE_SYNTAX_ANT%>"/>
 
 <c:set var="REMOVE_PREFIX" value="<%=Params.REMOVE_PREFIX%>"/>
 <c:set var="LABEL_REMOVE_PREFIX" value="<%=Labels.REMOVE_PREFIX%>"/>
 <c:set var="HINT_REMOVE_PREFIX" value="<%=Hints.REMOVE_PREFIX%>"/>
 
-<c:set var="EXCLUDES" value="<%=Params.EXCLUDES%>"/>
 <c:set var="LABEL_EXCLUDES" value="<%=Labels.EXCLUDES%>"/>
 <c:set var="HINT_EXCLUDES" value="<%=Hints.EXCLUDES%>"/>
 
-<c:set var="PATTERN_SEPARATOR" value="<%=Params.PATTERN_SEPARATOR%>"/>
 <c:set var="LABEL_PATTERN_SEPARATOR" value="<%=Labels.PATTERN_SEPARATOR%>"/>
 <c:set var="HINT_PATTERN_SEPARATOR" value="<%=Hints.PATTERN_SEPARATOR%>"/>
 
-<c:set var="USE_DEFAULT_EXCLUDES" value="<%=Params.USE_DEFAULT_EXCLUDES%>"/>
 <c:set var="LABEL_USE_DEFAULT_EXCLUDES" value="<%=Labels.USE_DEFAULT_EXCLUDES%>"/>
 <c:set var="HINT_USE_DEFAULT_EXCLUDES" value="<%=Hints.USE_DEFAULT_EXCLUDES%>"/>
 

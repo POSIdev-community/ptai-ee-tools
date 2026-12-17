@@ -12,6 +12,7 @@ public class Labels {
     public static final String CHECK = "Check AST settings";
 
     // PT AI server connection settings labels
+    public static final String ALLOWED_SERVER_URLS = Resources.i18n_ast_settings_server_allowed_urls_label();
     public static final String URL = Resources.i18n_ast_settings_server_url_label();
     public static final String TOKEN = Resources.i18n_ast_settings_server_token_label();
     public static final String CERTIFICATES = Resources.i18n_ast_settings_server_ca_pem_label();
@@ -67,6 +68,9 @@ public class Labels {
     public static final String RETRY_TIME = Resources.i18n_ast_settings_retryTime_label();
     public static final String VERBOSE = Resources.i18n_ast_settings_verbose_label();
     public static final String INCLUDES = "Files to analyse";
+    public static final String SOURCE_SYNTAX = Resources.i18n_ast_settings_transfers_syntax_label();
+    public static final String SOURCE_SYNTAX_GITIGNORE = Resources.i18n_ast_settings_transfers_syntax_gitignore_label();
+    public static final String SOURCE_SYNTAX_ANT = Resources.i18n_ast_settings_transfers_syntax_ant_label();
     public static final String REMOVE_PREFIX = "Remove prefix";
     public static final String EXCLUDES = "Exclude files";
     public static final String PATTERN_SEPARATOR = "Pattern separator";

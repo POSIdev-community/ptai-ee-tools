@@ -10,8 +10,10 @@ import com.ptsecurity.appsec.ai.ee.scan.result.ScanBrief;
 import com.ptsecurity.appsec.ai.ee.scan.result.ScanBriefDetailed;
 import com.ptsecurity.appsec.ai.ee.scan.result.ScanDiagnostic;
 import com.ptsecurity.appsec.ai.ee.scan.settings.Policy;
+import com.ptsecurity.appsec.ai.ee.scan.sources.SourceSyntax;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.Resources;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.AictlAiproj;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.AictlSourceUpload;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.report.ScanReports;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.exceptions.InvalidSecurityPolicyException;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.functions.EventConsumer;
@@ -88,6 +90,9 @@ public abstract class GenericAstJob extends AbstractJob implements EventConsumer
     @Setter
     @Builder.Default
     protected String sbomPath = null;
+
+    @Builder.Default
+    protected SourceSyntax sourceSyntax = SourceSyntax.ANT;
 
     /**
      * Minimal retry time and retry step for scan start when branch scan is already running
@@ -298,11 +303,16 @@ public abstract class GenericAstJob extends AbstractJob implements EventConsumer
             throw policyFailure(e);
         }
 
+        boolean legacy = sourceSyntax != SourceSyntax.GITIGNORE;
+        AictlSourceUpload sourceUpload = legacy ? null : astOps.sourceUpload();
         setupProject(genericAstTask);
 
-        process(Stage.ZIP);
-        String sourcesPath = astOps.stageSources();
-        boolean hasSources = StringUtils.isNotEmpty(sourcesPath);
+        if (legacy) {
+            process(Stage.ZIP);
+        }
+
+        String stagedPath = legacy ? astOps.stageSources() : null;
+        boolean hasSources = sourceUpload != null || StringUtils.isNotEmpty(stagedPath);
         try {
             branchId = genericAstTask.resolveBranch(projectId, branchName, null);
             if (branchName == null || branchName.trim().isEmpty()) {
@@ -316,7 +326,11 @@ public abstract class GenericAstJob extends AbstractJob implements EventConsumer
             scanResultId = scanStartRetry.run(() -> {
                 if (hasSources) {
                     process(Stage.UPLOAD);
-                    genericAstTask.upload(projectId, branchId, sourcesPath);
+                    if (sourceUpload != null) {
+                        genericAstTask.upload(projectId, branchId, sourceUpload);
+                    } else {
+                        genericAstTask.upload(projectId, branchId, stagedPath);
+                    }
                 }
 
                 setupProjectSettings(genericAstTask, policy, hasSources);
@@ -325,7 +339,9 @@ public abstract class GenericAstJob extends AbstractJob implements EventConsumer
                 return genericAstTask.startScan(projectId, branchId, fullScanMode, scanLabel);
             });
         } finally {
-            astOps.cleanupSources(sourcesPath);
+            if (legacy) {
+                astOps.cleanupSources(stagedPath);
+            }
         }
     }
 

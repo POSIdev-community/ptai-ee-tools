@@ -1,6 +1,7 @@
 package com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.jenkins;
 
 import com.ptsecurity.appsec.ai.ee.scan.errors.SettingsMustBeSetUpException;
+import com.ptsecurity.appsec.ai.ee.scan.sources.SourceSyntax;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.AbstractTool;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.Resources;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.AictlAiproj;
@@ -87,6 +88,8 @@ public class Plugin extends Builder implements SimpleBuildStep {
     @Getter
     private boolean retry;
 
+    private String sourceSyntax;
+
     @Getter
     private int retryTime = GenericAstJob.DEFAULT_RETRY_TIME_SECONDS;
 
@@ -100,6 +103,15 @@ public class Plugin extends Builder implements SimpleBuildStep {
         this.retryTime = retryTime;
     }
 
+    public String getSourceSyntax() {
+        return SourceSyntax.fromString(sourceSyntax).name();
+    }
+
+    @DataBoundSetter
+    public void setSourceSyntax(final String sourceSyntax) {
+        this.sourceSyntax = sourceSyntax;
+    }
+
     @Getter
     private ArrayList<Transfer> transfers;
 
@@ -108,6 +120,31 @@ public class Plugin extends Builder implements SimpleBuildStep {
             this.transfers = new ArrayList<>();
         else
             this.transfers = transfers;
+    }
+
+    private Transfer gitignoreTransfer;
+
+    @DataBoundSetter
+    public void setGitignoreTransfer(final Transfer gitignoreTransfer) {
+        this.gitignoreTransfer = gitignoreTransfer;
+    }
+
+    public Transfer getGitignoreTransfer() {
+        if (gitignoreTransfer == null && SourceSyntax.fromString(sourceSyntax) == SourceSyntax.GITIGNORE
+                && transfers != null && !transfers.isEmpty()) {
+            Transfer first = transfers.get(0);
+            return new Transfer(first.getIncludes(), first.getExcludes(), Transfer.DEFAULT_REMOVE_PREFIX,
+                    Transfer.DEFAULT_FLATTEN, first.isUseDefaultExcludes(), first.getPatternSeparator());
+        }
+
+        return gitignoreTransfer != null ? gitignoreTransfer : new Transfer();
+    }
+
+    List<Transfer> activeTransfers() {
+        if (SourceSyntax.fromString(sourceSyntax) == SourceSyntax.GITIGNORE) {
+            return Collections.singletonList(getGitignoreTransfer());
+        }
+        return transfers;
     }
 
     public static final String SCAN_TYPE_STANDARD = "STANDARD";
@@ -189,14 +226,9 @@ public class Plugin extends Builder implements SimpleBuildStep {
 
     @Override
     public void perform(@Nonnull Run<?, ?> build, @Nonnull FilePath workspace, @Nonnull Launcher launcher, @Nonnull TaskListener listener) throws IOException, InterruptedException {
-        Jenkins jenkins = Jenkins.get();
         final BuildEnv currentBuildEnv = new BuildEnv(getEnvironmentVariables(build, listener), workspace, build.getTimestamp());
         final BuildInfo buildInfo = new BuildInfo(currentBuildEnv, null);
         buildInfo.setEffectiveEnvironmentInBuildInfo();
-
-        Item item = jenkins.getItem("/");
-        if (build instanceof AbstractBuild)
-            item = ((AbstractBuild)build).getProject();
 
         PluginDescriptor descriptor = this.getDescriptor();
 
@@ -260,27 +292,26 @@ public class Plugin extends Builder implements SimpleBuildStep {
 
         ServerSettings serverSettings;
         String configName = null;
-        Credentials credentials;
-        String credentialsId;
-        String serverUrl;
-        boolean serverInsecure;
 
         if (config instanceof ConfigGlobal) {
             // Settings are defined globally, job just refers them using configName
             configName = ((ConfigGlobal) config).getConfigName();
             Config base = descriptor.getConfig(configName);
+            if (base == null) {
+                throw new AbortException(Resources.i18n_ast_settings_config_global_name_message_empty());
+            }
             serverSettings = base.getServerSettings();
-            credentialsId = serverSettings.getServerCredentialsId();
-            credentials = CredentialsImpl.getCredentialsById(item, credentialsId);
-            serverUrl = serverSettings.getServerUrl();
-            serverInsecure = serverSettings.isServerInsecure();
         } else {
-            ConfigCustom configCustom = (ConfigCustom) config;
-            credentialsId = configCustom.getServerSettings().getServerCredentialsId();
-            credentials = CredentialsImpl.getCredentialsById(item, credentialsId);
-            serverUrl = configCustom.getServerSettings().getServerUrl();
-            serverInsecure = configCustom.getServerSettings().isServerInsecure();
+            serverSettings = ((ConfigCustom) config).getServerSettings();
         }
+
+        String serverUrl = serverSettings.getServerUrl();
+        if (!descriptor.isServerUrlAllowed(serverUrl)) {
+            throw new AbortException(Resources.i18n_ast_settings_server_url_message_not_allowed());
+        }
+
+        String credentialsId = serverSettings.getServerCredentialsId();
+        Credentials credentials = CredentialsImpl.getCredentialsById(build, credentialsId);
 
         AdvancedSettings advancedSettings = new AdvancedSettings();
         advancedSettings.apply(descriptor.getAdvancedSettings());
@@ -319,7 +350,7 @@ public class Plugin extends Builder implements SimpleBuildStep {
                         .url(serverUrl)
                         .credentials(TokenCredentials.builder().token(ptAiToken).build())
                         .caCertsPem(credentials.getServerCaCertificates())
-                        .insecure(serverInsecure)
+                        .insecure(descriptor.isServerInsecure())
                         .build())
                 .async(workMode instanceof WorkModeAsync)
                 .plugin(this)
@@ -328,7 +359,8 @@ public class Plugin extends Builder implements SimpleBuildStep {
                 .launcher(launcher)
                 .listener(listener)
                 .buildInfo(buildInfo)
-                .transfers(transfers)
+                .transfers(activeTransfers())
+                .sourceSyntax(SourceSyntax.fromString(sourceSyntax))
                 .fullScanMode(fullScanMode)
                 .retry(retry)
                 .retryTime(retryTime)

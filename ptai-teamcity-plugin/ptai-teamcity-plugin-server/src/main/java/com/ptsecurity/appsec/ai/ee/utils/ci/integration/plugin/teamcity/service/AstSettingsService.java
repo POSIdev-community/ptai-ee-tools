@@ -10,6 +10,7 @@ import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.Factory;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.domain.ConnectionSettings;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.domain.TokenCredentials;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.jobs.ScanStartRetry;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.SourceFields;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.admin.AstAdminSettings;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.aictl.ServerEnvironment;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.tasks.CheckServerTask;
@@ -20,7 +21,6 @@ import com.ptsecurity.misc.tools.helpers.CallHelper;
 import com.ptsecurity.misc.tools.helpers.CertificateHelper;
 import jetbrains.buildServer.controllers.ActionErrors;
 import jetbrains.buildServer.controllers.BasePropertiesBean;
-import jetbrains.buildServer.serverSide.crypt.RSACipher;
 import lombok.Getter;
 import lombok.NonNull;
 import lombok.Setter;
@@ -31,6 +31,7 @@ import javax.servlet.http.HttpServletRequest;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Properties;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -84,12 +85,19 @@ public class AstSettingsService {
     }
 
     public static VerificationResults checkConnectionSettings(@NonNull final PropertiesBean bean, boolean parametersOnly) {
-        VerificationResults results = new VerificationResults();
-        return checkConnectionSettings(bean, results, parametersOnly);
+        return checkConnectionSettings(bean, null, parametersOnly);
     }
 
-    public static VerificationResults checkConnectionSettings(@NonNull final PropertiesBean bean, @NonNull VerificationResults results, boolean parametersOnly) {
-        validateConnectionSettings(bean, results);
+    public static VerificationResults checkConnectionSettings(
+            @NonNull final PropertiesBean bean, final AstAdminSettings settings, boolean parametersOnly) {
+        Properties global = settings == null ? null : settings.getProperties();
+        if (global != null) {
+            bean.injectGlobalSettings(global);
+            bean.setProperty(INSECURE, global.getProperty(ADMIN_INSECURE));
+        }
+
+        VerificationResults results = new VerificationResults();
+        validateConnectionSettings(bean, results, global);
         if (!parametersOnly && results.isSuccess()) checkConnectionSettings(bean, results);
         return results;
     }
@@ -110,27 +118,18 @@ public class AstSettingsService {
     }
 
     /**
-     * Method creates generic properties bean with PT AI URL, token, CA certificates
-     * and "insecure" flag from verification HTTP request
+     * Method creates generic properties bean with task-scope connection settings from the HTTP request.
      * @param request PT AI server connection verification request. This
      *                request may contain global- or task-defined connection settings
      * @return Properties bean with PT AI server connection settings
      */
-    public static PropertiesBean parseConnectionSettings(
-            @NonNull final HttpServletRequest request,
-            @NonNull final AstAdminSettings settings,
-            final PropertiesBean bean) {
-        PropertiesBean res = (null == bean) ? new PropertiesBean() : bean;
+    public static PropertiesBean parseConnectionSettings(@NonNull final HttpServletRequest request) {
+        PropertiesBean res = new PropertiesBean();
         res.fill(SERVER_SETTINGS, request);
 
-        if (SERVER_SETTINGS_GLOBAL.equals(res.get(SERVER_SETTINGS)))
-            // If global settings mode is selected - init bean with global field values
-            res.fill(URL, settings).fill(TOKEN, settings).fill(CERTIFICATES, settings).fill(INSECURE, settings);
-        else if (SERVER_SETTINGS_LOCAL.equals(res.get(SERVER_SETTINGS))) {
+        if (SERVER_SETTINGS_LOCAL.equals(res.get(SERVER_SETTINGS))) {
             // If task-scope settings mode is selected - init bean from request
-            res.fill(URL, request).fill(CERTIFICATES, request).fill(INSECURE, request);
-            String token = RSACipher.decryptWebRequestData(PropertiesBean.getEncryptedProperty(request, TOKEN));
-            res.setProperty(TOKEN, token);
+            res.fill(URL, request).fill(CERTIFICATES, request).fillSecret(TOKEN, request);
         }
         return res;
     }
@@ -155,8 +154,10 @@ public class AstSettingsService {
             res.fill(PROJECT_NAME, request);
         res.fill(FAIL_IF_FAILED, request).fill(FAIL_IF_UNSTABLE, request)
                 .fill(FULL_SCAN_MODE, request).fill(VERBOSE, request)
-                .fill(INCLUDES, request).fill(REMOVE_PREFIX, request).fill(EXCLUDES, request)
-                .fill(PATTERN_SEPARATOR, request).fill(USE_DEFAULT_EXCLUDES, request).fill(FLATTEN, request);
+                .fill(SOURCE_SYNTAX, request).fill(REMOVE_PREFIX, request).fill(FLATTEN, request);
+        SourceFields fields = SourceFields.selected(res.get(SOURCE_SYNTAX));
+        res.fill(fields.getIncludes(), request).fill(fields.getExcludes(), request)
+                .fill(fields.getPatternSeparator(), request).fill(fields.getUseDefaultExcludes(), request);
         res.fill(REPORTING_REPORT, request)
                 .fill(REPORTING_REPORT_FILE, request)
                 .fill(REPORTING_REPORT_TEMPLATE, request)
@@ -191,9 +192,10 @@ public class AstSettingsService {
      * @param bean PT AI server connection settings
      * @param results List of validation results
      */
-    public static void validateConnectionSettings(
+    private static void validateConnectionSettings(
             @NonNull final PropertiesBean bean,
-            @NonNull final VerificationResults results) {
+            @NonNull final VerificationResults results,
+            final Properties global) {
         // JavaScript handlers are named as on[Error ID]Error like "onEmptyUrlError"
 
         // If global connection settings are defined in job settings there's
@@ -203,8 +205,10 @@ public class AstSettingsService {
 
         if (bean.empty(URL))
             temp.addError(URL, Resources.i18n_ast_settings_server_url_message_empty());
-        else if (Validator.validateUrl(bean.get(URL)).fail())
+        else if (!ServerUrlAllowlist.isValid(bean.get(URL)))
             temp.addError(URL, Resources.i18n_ast_settings_server_url_message_invalid());
+        else if (global != null && !AstAdminSettings.isServerUrlAllowed(global, bean.get(URL)))
+            temp.addError(URL, Resources.i18n_ast_settings_server_url_message_not_allowed());
         if (bean.empty(TOKEN))
             temp.addError(TOKEN, Resources.i18n_ast_settings_server_token_message_empty());
         if (!bean.empty(CERTIFICATES)) {
@@ -285,17 +289,18 @@ public class AstSettingsService {
         if (!sbomScan) {
             validateBranchSettings(bean, results);
 
-            if (bean.empty(INCLUDES)) {
-                results.add(INCLUDES, MESSAGE_INCLUDES_EMPTY);
+            SourceFields fields = SourceFields.selected(bean.get(SOURCE_SYNTAX));
+            if (bean.empty(fields.getIncludes())) {
+                results.add(fields.getIncludes(), MESSAGE_INCLUDES_EMPTY);
             }
-            if (bean.empty(PATTERN_SEPARATOR)) {
-                results.add(PATTERN_SEPARATOR, MESSAGE_PATTERN_SEPARATOR_EMPTY);
+            if (bean.empty(fields.getPatternSeparator())) {
+                results.add(fields.getPatternSeparator(), MESSAGE_PATTERN_SEPARATOR_EMPTY);
             }
             else {
                 try {
-                    Pattern.compile(bean.get(PATTERN_SEPARATOR));
+                    Pattern.compile(bean.get(fields.getPatternSeparator()));
                 } catch (PatternSyntaxException e) {
-                    results.add(PATTERN_SEPARATOR, MESSAGE_PATTERN_SEPARATOR_INVALID);
+                    results.add(fields.getPatternSeparator(), MESSAGE_PATTERN_SEPARATOR_INVALID);
                 }
             }
         }

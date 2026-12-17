@@ -11,6 +11,9 @@ import static com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.C
  * Parameter names that are used in plugin settings
  */
 public class Params {
+    public static final String ADMIN_INSECURE = PARAM("AdminInsecure");
+    public static final String ALLOWED_SERVER_URLS = PARAM("AllowedServerUrls");
+
     // PT AI connection parameter names
     public static final String URL = PARAM("Url");
     public static final String TOKEN = PARAM("Token");
@@ -138,6 +141,7 @@ public class Params {
      */
     public static final String VERBOSE = PARAM("Verbose");
     public static final String INCLUDES = PARAM("Includes");
+    public static final String SOURCE_SYNTAX = PARAM("SourceSyntax");
     public static final String REMOVE_PREFIX = PARAM("RemovePrefix");
     public static final String EXCLUDES = PARAM("Excludes");
     public static final String PATTERN_SEPARATOR = PARAM("PatternSeparator");

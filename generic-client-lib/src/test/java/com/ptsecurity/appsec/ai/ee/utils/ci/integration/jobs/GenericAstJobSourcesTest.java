@@ -1,220 +1,184 @@
 package com.ptsecurity.appsec.ai.ee.utils.ci.integration.jobs;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.ptsecurity.appsec.ai.ee.scan.result.ScanBrief;
 import com.ptsecurity.appsec.ai.ee.scan.result.ScanBriefDetailed;
-import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.AictlClient;
-import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.AictlException;
-import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.AictlResult;
-import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.LocalAictlEnvironment;
+import com.ptsecurity.appsec.ai.ee.scan.sources.SourceSyntax;
+import com.ptsecurity.appsec.ai.ee.scan.sources.Transfer;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.aictl.*;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.domain.AdvancedSettings;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.domain.ConnectionSettings;
+import com.ptsecurity.appsec.ai.ee.utils.ci.integration.domain.TokenCredentials;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.operations.AstOperations;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.tasks.GenericAstTask;
 import com.ptsecurity.misc.tools.exceptions.GenericException;
-import com.ptsecurity.misc.tools.helpers.BaseJsonHelper;
+import lombok.NonNull;
 import lombok.experimental.SuperBuilder;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
-import java.io.File;
-import java.util.*;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class GenericAstJobSourcesTest {
-    private static final UUID PROJECT_ID = UUID.randomUUID();
-    private static final UUID BRANCH_ID = UUID.randomUUID();
-    private static final UUID SCAN_RESULT_ID = UUID.randomUUID();
-    private static final String AUTO_LANGUAGES_SETTINGS = "{\"Version\":\"1.10\",\"ProgrammingLanguages\":[],"
-            + "\"JavaSettings\":{\"DownloadDependencies\":false}}";
-
-    private static final String EXPLICIT_LANGUAGES_SETTINGS = "{\"Version\":\"1.10\",\"ProgrammingLanguages\":[\"Java\"]}";
+    private static final UUID PROJECT = UUID.randomUUID();
+    private static final UUID BRANCH = UUID.randomUUID();
 
     @TempDir
-    File temp;
-
-    @Test
-    void busyBranchStopsBeforeSavingSettingsWhenRetryIsDisabled() {
-        TestAstJob job = job(temp.getAbsolutePath(), false, AUTO_LANGUAGES_SETTINGS);
-        AictlException busyBranch = busyBranch();
-        RecordingAstTask task = task(job, busyBranch);
-
-        assertSame(busyBranch, assertThrows(AictlException.class, () -> job.startSourcesScan(task)));
-        assertEquals(Collections.singletonList("upload"), task.calls);
-        assertNull(job.scanResultId);
-    }
-
-    @Test
-    void retriesUploadBeforeDetectingLanguagesAndSavingSettings() throws Exception {
-        TestAstJob job = job(temp.getAbsolutePath(), true, AUTO_LANGUAGES_SETTINGS);
-        RecordingAstTask task = task(job, busyBranch());
-
-        job.startSourcesScan(task);
-
-        assertEquals(Arrays.asList("upload", "upload", "detect-languages", "read-languages", "settings", "start"), task.calls);
-        assertEquals(SCAN_RESULT_ID, job.scanResultId);
-        JsonNode settings = BaseJsonHelper.createObjectMapper().readTree(task.savedSettings);
-        assertEquals("Java", settings.path("ProgrammingLanguages").path(0).asText());
-        assertEquals(1, settings.path("ProgrammingLanguages").size());
-        JsonNode downloadDependencies = settings.path("JavaSettings").path("DownloadDependencies");
-        assertTrue(downloadDependencies.isBoolean());
-        assertFalse(downloadDependencies.booleanValue());
-    }
-
-    @Test
-    void keepsExplicitLanguagesAfterUploadingSources() {
-        TestAstJob job = job(temp.getAbsolutePath(), false, EXPLICIT_LANGUAGES_SETTINGS);
-        RecordingAstTask task = task(job, null);
-
-        job.startSourcesScan(task);
-
-        assertEquals(Arrays.asList("upload", "settings", "start"), task.calls);
-        assertEquals(EXPLICIT_LANGUAGES_SETTINGS, task.savedSettings);
-    }
-
-    @Test
-    void savesSettingsAndStartsScanUsingPreviouslyUploadedSources() {
-        TestAstJob job = job(null, false, EXPLICIT_LANGUAGES_SETTINGS);
-        RecordingAstTask task = task(job, null);
-
-        job.startSourcesScan(task);
-
-        assertEquals(Arrays.asList("settings", "start"), task.calls);
-        assertEquals(SCAN_RESULT_ID, job.scanResultId);
-    }
-
-    @Test
-    void usesSavedLanguagesWhenNoSourcesAreUploaded() throws Exception {
-        TestAstJob job = job(null, false, AUTO_LANGUAGES_SETTINGS);
-        RecordingAstTask task = task(job, null);
-
-        job.startSourcesScan(task);
-
-        assertEquals(Arrays.asList("read-languages", "settings", "start"), task.calls);
-        JsonNode settings = BaseJsonHelper.createObjectMapper().readTree(task.savedSettings);
-        assertEquals("Java", settings.path("ProgrammingLanguages").path(0).asText());
-    }
-
-    @Test
-    void stopsBeforeSavingSettingsWhenNoLanguagesAreDetected() {
-        TestAstJob job = job(temp.getAbsolutePath(), false, AUTO_LANGUAGES_SETTINGS);
-        RecordingAstTask task = task(job, null);
-        task.projectLanguages = Collections.emptyList();
-
-        GenericException error = assertThrows(GenericException.class, () -> job.startSourcesScan(task));
-
-        assertTrue(error.getDetailedMessage().contains("Specify ProgrammingLanguages"));
-        assertEquals(Arrays.asList("upload", "detect-languages", "read-languages"), task.calls);
-        assertNull(job.scanResultId);
-    }
-
-    private static TestAstJob job(final String sourcesPath, final boolean retry, final String settings) {
-        return TestAstJob.builder()
-                .projectId(PROJECT_ID)
-                .jsonSettings(settings)
-                .retry(retry)
-                .astOps(new AstOperations() {
-                    @Override
-                    public String stageSources() {
-                        return sourcesPath;
-                    }
-
-                    @Override
-                    public void cleanupSources(final String path) { }
-
-                    @Override
-                    public String sbomFile(final String path) {
-                        throw new UnsupportedOperationException();
-                    }
-
-                    @Override
-                    public void scanStartedCallback(final UUID projectId, final UUID scanResultId) { }
-
-                    @Override
-                    public void scanCompleteCallback(
-                            final ScanBrief scanBrief, final ScanBriefDetailed.Performance performance) { }
-                })
-                .build();
-    }
-
-    private RecordingAstTask task(final TestAstJob job, final AictlException firstUploadFailure) {
-        AictlClient client = new AictlClient(
-                new LocalAictlEnvironment(new File(temp, "cache"), new File(temp, "scratch")),
-                job.getConnectionSettings(), AdvancedSettings.getDefault());
-        return new RecordingAstTask(client, firstUploadFailure);
-    }
-
-    private static AictlException busyBranch() {
-        AictlResult result = new AictlResult(2, "", "Bad request: 'SCAN_ALREADY_SCHEDULED'");
-        return new AictlException("PT AI project sources upload failed", result.kind(),
-                new IllegalStateException(result.errorMessage()));
-    }
+    Path temp;
 
     @SuperBuilder
-    private static class TestAstJob extends GenericAstJob {
+    private static class TestJob extends GenericAstJob {
         @Override
-        protected void init() { }
+        protected void init() {
+        }
 
         @Override
-        protected void setupProject(final GenericAstTask task) { }
-
-        @Override
-        protected ScanStartRetry scanStartRetry() {
-            AtomicLong clock = new AtomicLong();
-            return new ScanStartRetry(retry, retryTime, RETRY_INTERVAL_SECONDS, this::info,
-                    clock::get, seconds -> clock.addAndGet(TimeUnit.SECONDS.toMillis(seconds)));
+        protected void setupProject(@NonNull final GenericAstTask task) {
+            projectId = PROJECT;
         }
     }
 
-    private static class RecordingAstTask extends GenericAstTask {
+    private static class SourceOperations implements AstOperations {
+        private final String staged;
+        private final AictlSourceUpload direct;
         private final List<String> calls = new ArrayList<>();
-        private final AictlException firstUploadFailure;
-        private int uploadAttempts;
-        private List<String> projectLanguages = Collections.singletonList("Java");
-        private String savedSettings;
 
-        RecordingAstTask(final AictlClient client, final AictlException firstUploadFailure) {
-            super(client);
-            this.firstUploadFailure = firstUploadFailure;
+        SourceOperations(final Path workspace) throws IOException {
+            staged = workspace.resolve("staged").toString();
+            Files.createFile(workspace.resolve("scan.include"));
+            Files.createFile(workspace.resolve("scan.exclude"));
+            Transfer transfer = Transfer.builder().includes("*.pl,lib/**,@file:scan.include")
+                    .excludes("*.tmp,@file:scan.exclude").build();
+            direct = AictlSourceUpload.fromTransfer(workspace.toFile(), transfer);
         }
 
         @Override
-        public UUID resolveBranch(final UUID projectId, final String branchName, final String sourcesPath) {
-            return BRANCH_ID;
+        public String stageSources() {
+            calls.add("stage");
+            return staged;
         }
 
         @Override
-        public void upload(final UUID projectId, final UUID branchId, final String sourcesPath) {
-            calls.add("upload");
-            uploadAttempts++;
-            if (uploadAttempts == 1 && firstUploadFailure != null) {
-                throw firstUploadFailure;
+        public void cleanupSources(final String path) {
+            assertEquals(staged, path);
+            calls.add("cleanup");
+        }
+
+        @Override
+        public @NonNull AictlSourceUpload sourceUpload() {
+            calls.add("direct");
+            return direct;
+        }
+
+        @Override
+        public @NonNull String sbomFile(@NonNull final String path) {
+            throw new AssertionError(path);
+        }
+
+        @Override
+        public void scanStartedCallback(@NonNull final UUID projectId, @NonNull final UUID scanResultId) {
+        }
+
+        @Override
+        public void scanCompleteCallback(@NonNull final ScanBrief scanBrief, @NonNull final ScanBriefDetailed.Performance performance) {
+        }
+    }
+
+    private GenericAstTask task(final List<String> uploadArgs, final boolean uploadFails) {
+        LocalAictlEnvironment environment = new LocalAictlEnvironment(
+                temp.resolve("cache").toFile(),
+                temp.resolve("scratch").toFile()) {
+            @Override
+            public @NonNull AictlResult execute(@NonNull final Command command) {
+                List<String> args = command.getArgs();
+                if (args.subList(0, 2).equals(Arrays.asList("update", "sources"))) {
+                    uploadArgs.addAll(args);
+                    return uploadFails ? new AictlResult(2, "", "Upload failed") : new AictlResult(0, "", "");
+                }
+                throw new AssertionError(command.masked());
             }
+        };
+
+        AictlClient client = new AictlClient(environment, ConnectionSettings.builder()
+                .url("https://ptai.example.org")
+                .credentials(TokenCredentials.builder().token("token").build())
+                .build(), new AdvancedSettings());
+
+        return new GenericAstTask(client) {
+            @Override
+            public @NonNull UUID resolveBranch(@NonNull final UUID projectId, final String branchName, final String sourcesPath) {
+                return BRANCH;
+            }
+
+            @Override
+            public @NonNull UUID startScan(@NonNull final UUID projectId, @NonNull final UUID branchId,
+                    final boolean fullScanMode, final String scanLabel) {
+                return UUID.randomUUID();
+            }
+        };
+    }
+
+    @Test
+    @DisplayName("Gitignore mode uploads the checkout with aictl include and exclude rules")
+    void directUpload() throws IOException {
+        SourceOperations operations = new SourceOperations(temp);
+        List<String> args = new ArrayList<>();
+        TestJob job = TestJob.builder().astOps(operations).sourceSyntax(SourceSyntax.fromString("GITIGNORE")).build();
+
+        job.startSourcesScan(task(args, false));
+
+        assertEquals(Arrays.asList("direct"), operations.calls);
+        assertEquals(temp.toString(), args.get(2));
+        assertEquals(Arrays.asList("--include", "*.pl", "--include", "lib/**", "--include-from",
+                        temp.resolve("scan.include").toRealPath().toString(), "-e", "*.tmp", "--exclude-from",
+                        temp.resolve("scan.exclude").toRealPath().toString()),
+                args.subList(args.indexOf("--include"), args.size()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @DisplayName("The default mode stages sources and cleans up even if the upload fails")
+    void legacyUpload(final boolean uploadFails) throws IOException {
+        SourceOperations operations = new SourceOperations(temp);
+        List<String> args = new ArrayList<>();
+        TestJob job = TestJob.builder().astOps(operations).build();
+
+        GenericAstTask task = task(args, uploadFails);
+        if (uploadFails) {
+            assertThrows(GenericException.class, () -> job.startSourcesScan(task));
+        } else {
+            job.startSourcesScan(task);
         }
 
-        @Override
-        public void updateProjectLanguages(final UUID projectId) {
-            calls.add("detect-languages");
-        }
+        assertEquals(Arrays.asList("stage", "cleanup"), operations.calls);
+        assertEquals(operations.staged, args.get(2));
+        assertFalse(args.contains("--include"));
+        assertFalse(args.contains("--include-from"));
+        assertFalse(args.contains("--exclude-from"));
+        assertFalse(args.contains("-e"));
+    }
 
-        @Override
-        public List<String> getProjectLanguages(final UUID projectId) {
-            calls.add("read-languages");
-            return projectLanguages;
-        }
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "ANT"})
+    @DisplayName("Existing steps with an omitted or explicit Ant setting use legacy collection")
+    void legacySourceSyntax(final String value) throws IOException {
+        SourceOperations operations = new SourceOperations(temp);
+        TestJob job = TestJob.builder().astOps(operations).sourceSyntax(SourceSyntax.fromString(value)).build();
 
-        @Override
-        public void setProjectSettings(final UUID projectId, final String jsonSettings) {
-            calls.add("settings");
-            savedSettings = jsonSettings;
-        }
+        job.startSourcesScan(task(new ArrayList<>(), false));
 
-        @Override
-        public UUID startScan(final UUID projectId, final UUID branchId, final boolean fullScanMode, final String scanLabel) {
-            calls.add("start");
-            return SCAN_RESULT_ID;
-        }
+        assertEquals(Arrays.asList("stage", "cleanup"), operations.calls);
     }
 }

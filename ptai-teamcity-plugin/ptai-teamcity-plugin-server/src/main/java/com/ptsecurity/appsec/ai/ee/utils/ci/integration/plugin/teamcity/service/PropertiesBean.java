@@ -1,9 +1,8 @@
 package com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.service;
 
 import com.ptsecurity.appsec.ai.ee.scan.reports.Reports;
-import com.ptsecurity.misc.tools.exceptions.GenericException;
 import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.ReportsHelper;
-import com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.admin.AstAdminSettings;
+import com.ptsecurity.misc.tools.exceptions.GenericException;
 import jetbrains.buildServer.controllers.BasePropertiesBean;
 import jetbrains.buildServer.serverSide.crypt.RSACipher;
 import jetbrains.buildServer.util.StringUtil;
@@ -11,10 +10,11 @@ import lombok.NonNull;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.servlet.http.HttpServletRequest;
+import java.util.Properties;
 
 import static com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Constants.SERVER_SETTINGS_GLOBAL;
 import static com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Constants.TRUE;
-import static com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Params.SERVER_SETTINGS;
+import static com.ptsecurity.appsec.ai.ee.utils.ci.integration.plugin.teamcity.Params.*;
 
 public class PropertiesBean extends BasePropertiesBean {
     private final static String PROPERTY_PREFIX = "prop:";
@@ -50,11 +50,6 @@ public class PropertiesBean extends BasePropertiesBean {
         return this;
     }
 
-    public PropertiesBean fill(@NonNull final String name, @NonNull final AstAdminSettings settings) {
-        setProperty(name, settings.getValue(name));
-        return this;
-    }
-
     public String get(@NonNull final String name) {
         return getProperties().getOrDefault(name, "");
     }
@@ -75,11 +70,14 @@ public class PropertiesBean extends BasePropertiesBean {
         return TRUE.equals(get(name));
     }
 
-    public boolean injectGlobalSettings(@NonNull final AstAdminSettings settings) {
-        if (!eq(SERVER_SETTINGS, SERVER_SETTINGS_GLOBAL)) return false;
-        settings.getProperties().forEach(
-                (k, v) -> setProperty(k.toString(), (null == v) ? "" : v.toString()));
-        return true;
+    public void injectGlobalSettings(@NonNull final Properties settings) {
+        if (!eq(SERVER_SETTINGS, SERVER_SETTINGS_GLOBAL)) {
+            return;
+        }
+
+        setProperty(URL, settings.getProperty(URL));
+        setProperty(TOKEN, settings.getProperty(TOKEN));
+        setProperty(CERTIFICATES, settings.getProperty(CERTIFICATES));
     }
 
     public Reports convert() throws GenericException {

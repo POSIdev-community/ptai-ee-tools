@@ -29,16 +29,18 @@ f.advanced() {
         f.textbox(default: descriptor.transferDefaults.patternSeparator)
     }
 
-    f.entry(
-            title: _('removePrefix'),
-            field: 'removePrefix') {
-        f.textbox(default: descriptor.transferDefaults.removePrefix)
-    }
+    div(class: 'ptai-ant-source-setting') {
+        f.entry(
+                title: _('removePrefix'),
+                field: 'removePrefix') {
+            f.textbox(default: descriptor.transferDefaults.removePrefix)
+        }
 
-    f.entry(
-            title: _('flatten'),
-            field: 'flatten',
-            default: 'true') {
-        f.checkbox(default: descriptor.transferDefaults.flatten)
+        f.entry(
+                title: _('flatten'),
+                field: 'flatten',
+                default: 'true') {
+            f.checkbox(default: descriptor.transferDefaults.flatten)
+        }
     }
 }

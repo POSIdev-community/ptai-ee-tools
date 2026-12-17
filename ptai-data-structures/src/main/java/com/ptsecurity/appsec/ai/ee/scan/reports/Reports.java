@@ -161,6 +161,7 @@ public class Reports {
             SOLIDITY,
             SCALA,
             ONEC,
+            PERL,
             ALL
         }
 

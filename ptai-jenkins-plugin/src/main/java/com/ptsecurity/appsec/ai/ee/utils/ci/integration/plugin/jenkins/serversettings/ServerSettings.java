@@ -32,7 +32,7 @@ public class ServerSettings implements Describable<ServerSettings>, Serializable
     }
 
     private static String fixApiUrl(String apiUrl) {
-        return StringUtils.removeEnd(apiUrl.trim(), "/");
+        return StringUtils.removeEnd(StringUtils.trimToEmpty(apiUrl), "/");
     }
 
     public ServerSettingsDescriptor getDescriptor() {
